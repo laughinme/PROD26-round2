@@ -185,6 +185,7 @@ secrets/
 *.DS_Store
 test.py
 openapi.yml
+docker-compose.yaml
 
 # Allow tracked frontend shared utilities
 !frontend/src/shared/lib/

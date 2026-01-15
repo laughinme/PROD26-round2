@@ -5,29 +5,29 @@ from starlette.middleware.cors import CORSMiddleware
 
 from api import get_api_routers
 # from api.errors import setup_error_handlers
-# from core.config import Settings, configure_logging
-# from database.redis import get_redis
-# from database.relational_db import wait_for_db
+from core.config import Settings, configure_logging
+from database.redis import get_redis
+from database.relational_db import wait_for_db
 
 
-# config = Settings() # pyright: ignore[reportCallIssue]
-# configure_logging()
+config = Settings() # pyright: ignore[reportCallIssue]
+configure_logging()
 
-# @asynccontextmanager
-# async def lifespan(app: FastAPI):
-#     redis = get_redis()
-#     try:
-#         await wait_for_db()
-#         # await FastAPILimiter.init(redis)
-#         yield
-#     finally:
-#         await redis.aclose()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    redis = get_redis()
+    try:
+        await wait_for_db()
+        # await FastAPILimiter.init(redis)
+        yield
+    finally:
+        await redis.aclose()
 
 
 app = FastAPI(
-    # lifespan=lifespan,
+    lifespan=lifespan,
     title='Prodcontest API',
-    # debug=config.DEBUG_MODE,
+    debug=config.DEBUG_MODE,
 )
 
 # Setup error handlers
@@ -35,12 +35,6 @@ app = FastAPI(
 
 # Including routers
 app.include_router(get_api_routers())
-
-# @app.get('/')
-# @app.get('/ping')
-# async def ping():
-#     return {'status': 'operating'}
-
 
 # Adding middlewares
 # allowed_origins = [
