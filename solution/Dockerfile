@@ -1,14 +1,20 @@
-FROM python:3.12.1-alpine3.19
+FROM python:3.13.7-alpine
 
 WORKDIR /app
 
-RUN apk add --no-cache curl
+RUN apk add --no-cache curl && apk add --no-cache bash
 
 COPY solution/requirements.txt requirements.txt
 RUN pip3 install --no-cache-dir -r requirements.txt
 
-COPY ./solution .
+COPY solution/src ./src 
+COPY solution/entry.sh .
 
+ENV PYTHONPATH=/app/src
 ENV SERVER_PORT=8080
 
-CMD ["sh", "-c", "exec python3 -m flask run --host=0.0.0.0 --port=$SERVER_PORT"]
+RUN chmod +x entry.sh
+
+EXPOSE 8080
+
+ENTRYPOINT ["./entry.sh"]
