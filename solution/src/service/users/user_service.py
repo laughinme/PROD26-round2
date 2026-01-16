@@ -33,3 +33,9 @@ class UserService:
         await self.uow.commit()
             
         await self.uow.session.refresh(user)
+        
+        
+    async def list_users(self, page: int, size: int) -> tuple[list[User], int]:
+        
+        users, total = await self.user_repo.list_users_and_total(page, size)
+        return users, total

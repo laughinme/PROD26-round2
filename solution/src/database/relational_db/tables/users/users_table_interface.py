@@ -31,3 +31,18 @@ class UserInterface:
         )
         
         return user
+    
+    async def list_users_and_total(self, page: int, size: int) -> tuple[list[User], int]:
+        stmt = (
+            select(User, func.count().over().label('total'))
+            .offset(page * size)
+            .limit(size)
+        )
+        users = await self.session.scalars(stmt)
+        total = await self.session.scalar(
+            select(func.count()).select_from(User)
+        )
+        if total is None:
+            total = 0
+
+        return list(users.all()), total

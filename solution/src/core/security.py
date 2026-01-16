@@ -9,32 +9,12 @@ from database.redis import CacheRepo, get_redis
 from database.relational_db import User
 from service.auth import TokenService, get_token_service
 from service.users import UserService, get_user_service
+from domain.users import UserRole
 
 security = HTTPBearer(
     description="Access token must be passed as Bearer to authorize request"
 )
 
-
-async def extract_jti(request: Request) -> str:
-    token = request.cookies.get("refresh_token")
-    if not token:
-        auth = request.headers.get("Authorization")
-        if auth and auth.lower().startswith("bearer "):
-            token = auth.split(" ", 1)[1]
-    if not token:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Missing refresh token")
-    try:
-        payload = jwt.decode(
-            token, options={"verify_signature": False, "verify_exp": False}
-        )
-    except jwt.PyJWTError as exc:
-        raise HTTPException(
-            status.HTTP_401_UNAUTHORIZED, "Bad refresh token passed"
-        ) from exc
-    jti = payload.get("jti")
-    if not jti:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Bad refresh token passed")
-    return jti
 
 async def parse_token(
     creds: Annotated[HTTPAuthorizationCredentials, Depends(security)],
@@ -56,3 +36,19 @@ async def auth_user(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Not Authorized")
 
     return user
+
+def require(
+    *roles: UserRole,
+    bypass: frozenset[UserRole] = frozenset({UserRole.ADMIN}),
+):
+    expected = set(roles)
+
+    async def dependency(
+        user: Annotated[User, Depends(auth_user)]
+    ) -> None:
+        if user.role in bypass:
+            return
+        if expected and user.role not in expected:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, detail="You don't have permission to do this")
+        
+    return dependency

@@ -14,3 +14,10 @@ class CursorPage(BaseModel, Generic[T]):
     #         {'items': items, 'next_cursor': next_cursor},
     #         from_attributes=True,
     #     )
+
+
+class PagedResponse(BaseModel, Generic[T]):
+    items: list[T] = Field(...)
+    total: int = Field(..., ge=0)
+    page: int = Field(..., ge=0)
+    size: int = Field(..., ge=1, le=100)
