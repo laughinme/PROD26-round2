@@ -1,13 +1,16 @@
 from uuid import UUID
 
-from core.config import config
+from sqlalchemy.exc import IntegrityError
+
+from core.crypto import hash_password
 from database.redis import CacheRepo
-from domain.users import UserPatch
+from domain.users import UserPatch, UserCreateRequest
 from database.relational_db import (
     UserInterface,
     UoW,
     User,
 )
+from service.auth.credentials_auth.exceptions import AlreadyExists
 
 
 class UserService:
@@ -34,6 +37,29 @@ class UserService:
             
         await self.uow.session.refresh(user)
         
+    async def create_user(self, payload: UserCreateRequest) -> User:
+        password_hash = await hash_password(payload.password)
+
+        user = User(
+            email=payload.email,
+            password_hash=password_hash,
+            full_name=payload.full_name,
+            region=payload.region,
+            gender=payload.gender,
+            age=payload.age,
+            marital_status=payload.marital_status,
+            role=payload.role,
+            is_active=True,
+        )
+
+        try:
+            await self.user_repo.add(user)
+            await self.uow.session.flush()
+        except IntegrityError:
+            raise AlreadyExists()
+
+        await self.uow.session.refresh(user)
+        return user
         
     async def list_users(self, page: int, size: int) -> tuple[list[User], int]:
         

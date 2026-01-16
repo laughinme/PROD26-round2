@@ -2,8 +2,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from core.security import require
-from domain.users import UserModel, UserRole
-from database.relational_db import User
+from domain.users import UserModel, UserRole, UserCreateRequest
 from service.users import UserService, get_user_service
 from domain.common import PagedResponse
 
@@ -29,3 +28,18 @@ async def list_users(
         page=page,
         size=size,
     )
+
+
+@router.post(
+    path="/",
+    response_model=UserModel,
+    status_code=201,
+    dependencies=[Depends(require(UserRole.ADMIN))],
+    description="Create user. Only admin can access this endpoint.",
+)
+async def create_user(
+    payload: UserCreateRequest,
+    svc: Annotated[UserService, Depends(get_user_service)],
+):
+    user = await svc.create_user(payload)
+    return user

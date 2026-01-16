@@ -3,7 +3,7 @@ from fastapi import APIRouter
 
 def get_users_router() -> APIRouter:
     from .me import get_me_router
-    from .list_users import router as list_users_router
+    from .manage_admin import router as manage_admin_router
     
     router = APIRouter(
         prefix='/users',
@@ -12,6 +12,6 @@ def get_users_router() -> APIRouter:
     )
 
     router.include_router(get_me_router())
-    router.include_router(list_users_router)
+    router.include_router(manage_admin_router)
     
     return router
