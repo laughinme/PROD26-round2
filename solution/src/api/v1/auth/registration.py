@@ -1,5 +1,5 @@
 from typing import Annotated
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends
 
 from core.config import Settings
 from service.auth import CredentialsService, get_credentials_service
@@ -19,10 +19,8 @@ router = APIRouter()
     }
 )
 async def register_user(
-    response: Response,
     payload: RegisterRequest,
     svc: Annotated[CredentialsService, Depends(get_credentials_service)],
-    # client: Literal['web', 'mobile'] = Header('web', alias='X-Client'),
 ) -> AuthResponse:
     access, user = await svc.register(payload)
     

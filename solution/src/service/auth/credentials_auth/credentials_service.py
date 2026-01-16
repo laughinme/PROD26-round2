@@ -90,9 +90,3 @@ class CredentialsService:
         
         access = await self.token_service.issue_tokens(user)
         return access, user
-    
-    
-    # async def logout(self, refresh_token: str) -> None:
-    #     payload = await self.token_service.revoke(refresh_token)
-    #     if payload is None:
-    #         raise WrongCredentials()

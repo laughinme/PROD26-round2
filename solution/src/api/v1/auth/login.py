@@ -1,5 +1,5 @@
 from typing import Annotated
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends
 
 from core.config import Settings
 from service.auth import CredentialsService, get_credentials_service
@@ -19,7 +19,6 @@ router = APIRouter()
     }
 )
 async def login_user(
-    response: Response,
     payload: LoginRequest,
     svc: Annotated[CredentialsService, Depends(get_credentials_service)],
 ) -> AuthResponse:

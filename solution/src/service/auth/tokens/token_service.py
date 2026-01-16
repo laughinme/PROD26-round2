@@ -26,11 +26,6 @@ class TokenService:
         except jwt.PyJWTError:
             logger.info("Failed to decode jwt")
             return None
-
-        # jti = payload["jti"]
-        # if await self.repo.exists(f"block:{jti}"):
-        #     logger.info("Failed to verify JWT: this token is blocked")
-        #     return None
         
         return payload
 
@@ -40,13 +35,9 @@ class TokenService:
     ) -> str:
         user_id = str(user.id)
         now = datetime.now(UTC)
-        # version = int(user.auth_version)
-
-        # jti = uuid4().hex
+        
         access_payload = {
             "sub": user_id,
-            # "jti": jti,
-            # "av": version,
             "role": user.role.value,
             "iat": int(now.timestamp()),
             "exp": int((now + timedelta(seconds=config.ACCESS_TTL)).timestamp()),
