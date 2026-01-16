@@ -37,33 +37,33 @@ class UserService:
             
     #     await self.uow.session.refresh(user)
         
-    async def update_user(self, payload: UserUpdateRequest, target: User, actor: User) -> User:
+    async def update_user(self, payload: UserUpdateRequest, user: User, actor: User) -> User:
         data = payload.model_dump(exclude_unset=True)
-        print(data)
-        print(target.is_active)
 
         # TODO: I have to figure out if it has to raise an error or just ignore. Waiting for answer.
         if actor.role != UserRole.ADMIN:
-            if "role" in data and data["role"] != target.role:
+            # if "role" in data and data["role"] != target.role:
+            if "role" in data:
                 raise Forbidden()
-            if "is_active" in data and data["is_active"] != target.is_active:
+            # if "is_active" in data and data["is_active"] != target.is_active:
+            if "is_active" in data:
                 raise Forbidden()
 
         for field, value in data.items():
-            setattr(target, field, value)
+            setattr(user, field, value)
 
         await self.uow.commit()
 
-        await self.uow.session.refresh(target)
-        return target
+        await self.uow.session.refresh(user)
+        return user
 
-    async def deactivate_user(self, target: User) -> bool:
-        if not target.is_active:
+    async def deactivate_user(self, user: User) -> bool:
+        if not user.is_active:
             return False
 
-        target.is_active = False
+        user.is_active = False
         await self.uow.commit()
-        await self.uow.session.refresh(target)
+        await self.uow.session.refresh(user)
         return True
         
     async def create_user(self, payload: UserCreateRequest) -> User:

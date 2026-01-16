@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Path, status
 
 from core.security import auth_user, require
 from database.relational_db import User
@@ -45,11 +45,11 @@ async def update_user_by_id(
     if actor.role != UserRole.ADMIN and actor.id != id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="You don't have permission to do this")
 
-    target = await svc.get_user(id)
-    if target is None:
+    user = await svc.get_user(id)
+    if user is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="User not found")
 
-    updated = await svc.update_user(payload, target, actor)
+    updated = await svc.update_user(payload, user, actor)
     return updated
 
 
@@ -63,9 +63,9 @@ async def deactivate_user(
     id: Annotated[UUID, Path(..., description="User id")],
     svc: Annotated[UserService, Depends(get_user_service)],
 ):
-    target = await svc.get_user(id)
-    if target is None:
+    user = await svc.get_user(id)
+    if user is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="User not found")
 
-    await svc.deactivate_user(target)
-    return Response(status_code=204)
+    await svc.deactivate_user(user)
+    return

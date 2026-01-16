@@ -9,14 +9,20 @@ from service.users import UserService, get_user_service
 router = APIRouter()
 
 
-@router.get(path="/", response_model=UserModel)
+@router.get(
+    path="/",
+    response_model=UserModel,
+)
 async def get_profile(
     user: Annotated[User, Depends(auth_user)],
 ):
     return user
 
 
-@router.put(path="/", response_model=UserModel)
+@router.put(
+    path="/",
+    response_model=UserModel,
+)
 async def update_profile(
     payload: UserUpdateRequest,
     user: Annotated[User, Depends(auth_user)],
