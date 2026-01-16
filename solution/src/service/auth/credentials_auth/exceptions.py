@@ -14,3 +14,11 @@ class AlreadyExists(HTTPException):
             status_code=status.HTTP_409_CONFLICT,
             detail='This email or phone number is already taken'
         )
+
+
+class UserInactive(HTTPException):
+    def __init__(self, *args, **kwargs):
+        super().__init__(
+            status_code=status.HTTP_423_LOCKED,
+            detail="User is inactive"
+        )

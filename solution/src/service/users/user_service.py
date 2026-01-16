@@ -25,7 +25,7 @@ class UserService:
         return await self.user_repo.get_by_id(user_id)
         
     async def patch_user(self, payload: UserPatch, user: User):
-        data = payload.model_dump(exclude_none=True)
+        data = payload.model_dump(exclude_unset=True)
         
         for field, value in data.items():
             setattr(user, field, value)

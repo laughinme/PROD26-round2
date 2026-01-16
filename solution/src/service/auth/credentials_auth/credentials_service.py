@@ -1,5 +1,3 @@
-from typing import Literal
-from fastapi import Request
 from sqlalchemy.exc import IntegrityError
 
 from database.relational_db import (
@@ -7,10 +5,11 @@ from database.relational_db import (
     User,
     UoW,
 )
-from domain.auth import UserRegister, UserLogin
+from domain.auth import RegisterRequest, LoginRequest
+from domain.users import UserRole
 from core.config import Settings
 from core.crypto import hash_password, verify_password, needs_rehash
-from .exceptions import AlreadyExists, WrongCredentials
+from .exceptions import AlreadyExists, WrongCredentials, UserInactive
 from ..tokens import TokenService
 
 config = Settings() # pyright: ignore[reportCallIssue]
@@ -44,15 +43,21 @@ class CredentialsService:
     
     async def register(
         self,
-        payload: UserRegister,
-    ) -> str:
+        payload: RegisterRequest,
+    ) -> tuple[str, User]:
         
         password_hash = await self._hash_password(payload.password)
 
         user = User(
             email=payload.email,
             password_hash=password_hash,
-            username=payload.username,
+            full_name=payload.full_name,
+            region=payload.region,
+            gender=payload.gender,
+            age=payload.age,
+            marital_status=payload.marital_status,
+            role=UserRole.USER,
+            is_active=True,
         )
         
         try:
@@ -61,26 +66,30 @@ class CredentialsService:
         except IntegrityError as e:
             raise AlreadyExists()
         
+        await self.uow.session.refresh(user)
         
         access = await self.token_service.issue_tokens(user)
-        return access
+        return access, user
     
     
     async def login(
         self,
-        payload: UserLogin,
-    ) -> str:
+        payload: LoginRequest,
+    ) -> tuple[str, User]:
         user = await self.user_repo.get_by_email(payload.email)
         if user is None:
             raise WrongCredentials()
 
         await self._check_password(payload.password, user.password_hash)
+
+        if not user.is_active:
+            raise UserInactive()
         
         if await needs_rehash(user.password_hash):
             user.password_hash = await self._hash_password(payload.password)
         
         access = await self.token_service.issue_tokens(user)
-        return access
+        return access, user
     
     
     # async def logout(self, refresh_token: str) -> None:

@@ -47,6 +47,7 @@ class TokenService:
             "sub": user_id,
             # "jti": jti,
             # "av": version,
+            "role": user.role.value,
             "iat": int(now.timestamp()),
             "exp": int((now + timedelta(seconds=config.ACCESS_TTL)).timestamp()),
         }
