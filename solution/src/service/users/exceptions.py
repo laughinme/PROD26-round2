@@ -9,6 +9,7 @@ class AlreadyExists(HTTPException):
         super().__init__(
             status_code=status.HTTP_409_CONFLICT,
             detail='This email is already taken'
+        )
 
 class Forbidden(HTTPException):
     def __init__(self, *args, **kwargs):
