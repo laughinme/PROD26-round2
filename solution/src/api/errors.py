@@ -13,10 +13,10 @@ ERROR_CODES_BY_STATUS = {
     404: "NOT_FOUND",
     405: "METHOD_NOT_ALLOWED",
     409: "CONFLICT",
-    412: "PRECONDITION_FAILED",
+    422: "VALIDATION_FAILED",
+    423: "LOCKED",
     500: "INTERNAL_SERVER_ERROR",
     501: "NOT_IMPLEMENTED",
-    502: "BAD_GATEWAY",
 }
 
 def _build_payload(code: str, message: str) -> dict:

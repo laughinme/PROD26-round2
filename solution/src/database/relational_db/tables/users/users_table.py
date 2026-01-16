@@ -20,7 +20,6 @@ class User(TimestampMixin, Base):
     # Credentials
     email: Mapped[str] = mapped_column(String(254), nullable=False, unique=True)
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
-    # confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     
     # Profile info
     full_name: Mapped[str] = mapped_column(String(200), nullable=False)
