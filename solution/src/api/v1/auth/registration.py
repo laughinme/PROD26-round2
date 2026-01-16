@@ -1,9 +1,9 @@
-from typing import Annotated, Literal
-from fastapi import APIRouter, Depends, Response, Header
+from typing import Annotated
+from fastapi import APIRouter, Depends, Response
 
 from core.config import Settings
 from service.auth import CredentialsService, get_credentials_service
-from domain.auth import UserRegister, AuthResponse
+from domain.auth import RegisterRequest, AuthResponse
 
 settings = Settings() # pyright: ignore[reportCallIssue]
 router = APIRouter()
@@ -20,11 +20,10 @@ router = APIRouter()
 )
 async def register_user(
     response: Response,
-    payload: UserRegister,
+    payload: RegisterRequest,
     svc: Annotated[CredentialsService, Depends(get_credentials_service)],
     # client: Literal['web', 'mobile'] = Header('web', alias='X-Client'),
 ) -> AuthResponse:
-    access = await svc.register(payload)
+    access, user = await svc.register(payload)
     
-    return AuthResponse(access_token=access)
-    
+    return AuthResponse(access_token=access, expires_in=settings.ACCESS_TTL, user=user)
