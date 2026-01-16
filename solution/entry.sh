@@ -5,5 +5,8 @@ echo "Running Alembic migrations..."
 cd src
 alembic upgrade head
 
+echo "Seeding initial admin..."
+python seed_admin.py
+
 echo "Starting the application..."
 uvicorn main:app --host '0.0.0.0' --port 8080
