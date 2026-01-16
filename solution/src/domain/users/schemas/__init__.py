@@ -1,2 +1,1 @@
-from .profile import UserModel, UserPatch, UserRolesUpdate
-from .shareable import UserShare, UserBrief
+from .profile import UserModel, UserCreateRequest, UserUpdateRequest, UserPatch

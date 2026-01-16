@@ -14,11 +14,11 @@ class CreatedAtMixin:
 
 @declarative_mixin
 class TimestampMixin(CreatedAtMixin):
-    updated_at: Mapped[datetime | None] = mapped_column(
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        nullable=True,
-        # default=lambda: datetime.now(UTC),
-        # server_default=func.now(),
+        nullable=False,
+        default=lambda: datetime.now(UTC),
+        server_default=func.now(),
         onupdate=lambda: datetime.now(UTC),
         server_onupdate=func.now(),
     )

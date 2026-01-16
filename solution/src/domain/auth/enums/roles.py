@@ -1,9 +1,4 @@
-from enum import StrEnum
+from domain.users.enums import UserRole
 
-
-class SystemRole(StrEnum):
-    USER = "USER"
-    ADMIN = "ADMIN"
-
-
-DEFAULT_ROLE = SystemRole.USER
+Role = UserRole
+DEFAULT_ROLE = UserRole.USER

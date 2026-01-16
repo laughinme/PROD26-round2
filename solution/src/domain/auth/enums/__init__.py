@@ -1,1 +1,1 @@
-from .roles import SystemRole, DEFAULT_ROLE
+from .roles import Role, DEFAULT_ROLE

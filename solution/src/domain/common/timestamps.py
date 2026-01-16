@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 
 
 class CreatedAtModel(BaseModel):
-    created_at: datetime = Field(...)
+    created_at: datetime = Field(..., alias="createdAt")
 
 class TimestampModel(CreatedAtModel):
-    updated_at: datetime | None = Field(None)
+    updated_at: datetime = Field(..., alias="updatedAt")

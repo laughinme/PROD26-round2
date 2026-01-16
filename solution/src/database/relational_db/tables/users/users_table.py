@@ -4,6 +4,10 @@ from datetime import datetime
 from sqlalchemy.orm import mapped_column, Mapped, relationship
 from sqlalchemy import ForeignKey, Uuid, String, Boolean, DateTime, Text, Index, Integer
 
+from domain.users import Gender, MaritalStatus, UserRole
+from sqlalchemy.dialects.postgresql import ENUM
+
+from domain.auth import Role
 from ..table_base import Base
 from ..mixins import TimestampMixin
 
@@ -20,8 +24,25 @@ class User(TimestampMixin, Base):
     
     # Profile info
     full_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    region: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    gender: Mapped[Gender | None] = mapped_column(ENUM(Gender), nullable=True)
+    age: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    marital_status: Mapped[MaritalStatus | None] = mapped_column(ENUM(MaritalStatus), nullable=True)
     
-    
+    # Permissions
+    role: Mapped[UserRole] = mapped_column(
+        ENUM(UserRole),
+        nullable=False,
+        default=UserRole.USER,
+        # server_default="USER",
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default="true",
+    )
+
     # Service
     # auth_version: Mapped[int] = mapped_column(
     #     Integer, nullable=False, default=1, server_default="1"

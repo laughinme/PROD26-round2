@@ -1,37 +1,62 @@
-from typing import Annotated
-from pydantic import BaseModel, ConfigDict, Field, EmailStr, HttpUrl, constr
-from datetime import date
 from uuid import UUID
 
-from domain.common import TimestampModel
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+from domain.common import PASSWORD_REGEX, TimestampModel
+from domain.users.enums import Gender, MaritalStatus, UserRole
+
 
 class UserModel(TimestampModel):
     """User account representation."""
-    # Configure ORM conversion and drop fields set to their defaults during serialization.
+
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
     id: UUID = Field(...)
-    email: EmailStr = Field(..., description="User e-mail")
-    
-    username: str | None = Field(None, description="User's display name")
-    language_code: Annotated[str, constr(min_length=2, max_length=2)] | None = Field(None)
-    
-    is_onboarded: bool
-    banned: bool
-    
-    # TODO: Make this field returned only when ?expand=roles
-    # Roles list is intentionally optional so it is omitted unless expansion is requested.
-    roles: list[str] = Field(
-        alias="role_slugs",
-        default_factory=list,
-        description="User's roles."
+    email: EmailStr = Field(...)
+    full_name: str = Field(..., min_length=2, max_length=200, alias="fullName")
+    region: str | None = Field(None, max_length=32)
+    gender: Gender | None = Field(None)
+    age: int | None = Field(None, ge=18, le=120)
+    marital_status: MaritalStatus | None = Field(None, alias="maritalStatus")
+    role: UserRole = Field(...)
+    is_active: bool = Field(True, alias="isActive")
+
+
+class UserCreateRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    email: EmailStr = Field(...)
+    password: str = Field(
+        ...,
+        min_length=8,
+        max_length=72,
     )
+    full_name: str = Field(..., min_length=2, max_length=200, alias="fullName")
+    region: str | None = Field(None, max_length=32)
+    gender: Gender | None = Field(None)
+    age: int | None = Field(None, ge=18, le=120)
+    marital_status: MaritalStatus | None = Field(None, alias="maritalStatus")
+    role: UserRole = Field(...)
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, value: str) -> str:
+        if not PASSWORD_REGEX.match(value):
+            raise ValueError("Password must contain at least one letter and one digit")
+        return value
 
 
-class UserPatch(BaseModel):
-    username: str | None = Field(None, description="User's display name")
-    language_code: Annotated[str, constr(min_length=2, max_length=2)] | None = Field(None)
+class UserUpdateRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    full_name: str = Field(..., min_length=2, max_length=200, alias="fullName")
+    region: str | None = Field(None, max_length=32)
+    gender: Gender | None = Field(None)
+    age: int | None = Field(None, ge=18, le=120)
+    marital_status: MaritalStatus | None = Field(None, alias="maritalStatus")
+    role: UserRole | None = Field(None)
+    is_active: bool | None = Field(None, alias="isActive")
 
 
-class UserRolesUpdate(BaseModel):
-    roles: list[str] = Field(default_factory=list, description="Role slugs to assign")
+class UserPatch(UserUpdateRequest):
+    """Backward-compatible alias for update payloads."""
