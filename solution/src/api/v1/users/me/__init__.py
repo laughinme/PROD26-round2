@@ -2,8 +2,10 @@ from fastapi import APIRouter
 
 
 def get_me_router() -> APIRouter:
+    from .profile import router as profile_router
     
-    # Common router for all child paths
-    common_router = APIRouter(prefix='/me')
+    router = APIRouter(prefix='/me')
     
-    return common_router
+    router.include_router(profile_router)
+    
+    return router

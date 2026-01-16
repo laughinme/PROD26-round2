@@ -28,6 +28,7 @@ app = FastAPI(
     lifespan=lifespan,
     title='Prodcontest API',
     debug=config.DEBUG_MODE,
+    # redirect_slashes=True,
 )
 
 # Setup error handlers
