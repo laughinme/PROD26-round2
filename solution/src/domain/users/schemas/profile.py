@@ -50,12 +50,12 @@ class UserUpdateRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     full_name: str = Field(..., min_length=2, max_length=200, alias="fullName")
-    region: str | None = Field(None, max_length=32)
-    gender: Gender | None = Field(None)
-    age: int | None = Field(None, ge=18, le=120)
-    marital_status: MaritalStatus | None = Field(None, alias="maritalStatus")
-    role: UserRole | None = Field(None)
-    is_active: bool | None = Field(None, alias="isActive")
+    region: str | None = Field(..., max_length=32)
+    gender: Gender | None = Field(...)
+    age: int | None = Field(..., ge=18, le=120)
+    marital_status: MaritalStatus | None = Field(..., alias="maritalStatus")
+    role: UserRole = Field(UserRole.USER, description="Only ADMIN can change role")
+    is_active: bool = Field(True, description="Only ADMIN can change is_active")
 
 
 class UserPatch(UserUpdateRequest):

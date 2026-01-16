@@ -15,7 +15,6 @@ class AlreadyExists(HTTPException):
             detail='This email is already taken'
         )
 
-
 class UserInactive(HTTPException):
     def __init__(self, *args, **kwargs):
         super().__init__(

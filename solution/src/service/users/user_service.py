@@ -4,13 +4,13 @@ from sqlalchemy.exc import IntegrityError
 
 from core.crypto import hash_password
 from database.redis import CacheRepo
-from domain.users import UserPatch, UserCreateRequest
+from domain.users import UserPatch, UserCreateRequest, UserUpdateRequest, UserRole
 from database.relational_db import (
     UserInterface,
     UoW,
     User,
 )
-from service.auth.credentials_auth.exceptions import AlreadyExists
+from .exceptions import AlreadyExists, Forbidden
 
 
 class UserService:
@@ -27,15 +27,33 @@ class UserService:
     async def get_user(self, user_id: UUID | str) -> User | None:
         return await self.user_repo.get_by_id(user_id)
         
-    async def patch_user(self, payload: UserPatch, user: User):
+    # async def patch_user(self, payload: UserPatch, user: User):
+    #     data = payload.model_dump(exclude_unset=True)
+        
+    #     for field, value in data.items():
+    #         setattr(user, field, value)
+            
+    #     await self.uow.commit()
+            
+    #     await self.uow.session.refresh(user)
+        
+    async def update_user(self, payload: UserUpdateRequest, user: User):
         data = payload.model_dump(exclude_unset=True)
+        
+        # TODO: I have to figure out if it has to raise an error or just ignore. Waiting for answer.
+        if user.role != UserRole.ADMIN:
+            if "role" in data and data["role"] != user.role:
+                raise Forbidden()
+            if "is_active" in data and data["is_active"] != user.is_active:
+                raise Forbidden()
         
         for field, value in data.items():
             setattr(user, field, value)
-            
+        
         await self.uow.commit()
-            
+        
         await self.uow.session.refresh(user)
+        return user
         
     async def create_user(self, payload: UserCreateRequest) -> User:
         password_hash = await hash_password(payload.password)
