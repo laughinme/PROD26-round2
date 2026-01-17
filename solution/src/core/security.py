@@ -45,10 +45,12 @@ def require(
 
     async def dependency(
         user: Annotated[User, Depends(auth_user)]
-    ) -> None:
+    ) -> User:
         if user.role in bypass:
-            return
+            return user
         if expected and user.role not in expected:
             raise HTTPException(status.HTTP_403_FORBIDDEN, detail="You don't have permission to do this")
+        
+        return user
         
     return dependency

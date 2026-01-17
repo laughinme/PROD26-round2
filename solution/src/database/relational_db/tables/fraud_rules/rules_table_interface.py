@@ -26,3 +26,11 @@ class FraudRulesInterface:
         fraud_rule = await self.session.scalar(stmt)
         
         return fraud_rule
+
+    async def list_all(self) -> list[FraudRule]:
+        stmt = (
+            select(FraudRule)
+            .order_by(FraudRule.priority.asc(), FraudRule.id.asc())
+        )
+        rules = await self.session.scalars(stmt)
+        return list(rules.all())

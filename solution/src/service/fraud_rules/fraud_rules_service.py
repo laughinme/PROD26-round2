@@ -22,6 +22,9 @@ class FraudRulesService:
         
     async def get_fraud_rule(self, id: UUID | str) -> FraudRule | None:
         return await self.fraud_rules_repo.get_by_id(id)
+
+    async def get_fraud_rules(self) -> list[FraudRule]:
+        return await self.fraud_rules_repo.list_all()
     
     async def create_fraud_rule(self, fraud_rule: FraudRuleCreate) -> FraudRule:
         rule = FraudRule(
