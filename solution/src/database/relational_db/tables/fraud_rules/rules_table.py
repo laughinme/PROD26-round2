@@ -12,7 +12,7 @@ class FraudRule(TimestampMixin, Base):
 
     id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), default=uuid4, primary_key=True)
     
-    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False, unique=True)
     description: Mapped[str | None] = mapped_column(String(500), nullable=True)
     dsl_expression: Mapped[str] = mapped_column(String(2000), nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

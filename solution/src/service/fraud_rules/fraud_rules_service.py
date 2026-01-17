@@ -7,6 +7,9 @@ from database.relational_db import (
     FraudRule,
 )
 from domain.fraud_rules import FraudRuleCreate
+from sqlalchemy.exc import IntegrityError
+
+from .exceptions import RuleNameAlreadyExists
 
 
 class FraudRulesService:
@@ -20,7 +23,7 @@ class FraudRulesService:
         self.fraud_rules_repo = fraud_rules_repo
         self.cache_repo = cache_repo
         
-    async def get_fraud_rule(self, id: UUID | str) -> FraudRule | None:
+    async def get_fraud_rule(self, id: UUID) -> FraudRule | None:
         return await self.fraud_rules_repo.get_by_id(id)
 
     async def get_fraud_rules(self) -> list[FraudRule]:
@@ -36,4 +39,10 @@ class FraudRulesService:
         )
         # await self.uow.session.refresh(rule)
         
-        return await self.fraud_rules_repo.add(rule)
+        try:
+            await self.fraud_rules_repo.add(rule)
+            await self.uow.commit()
+        except IntegrityError:
+            raise RuleNameAlreadyExists()
+        
+        return rule
