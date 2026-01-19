@@ -19,8 +19,11 @@ async def get_fraud_rule_by_id(
     id: Annotated[UUID, Path(...)],
     svc: Annotated[FraudRulesService, Depends(get_fraud_rules_service)]
 ):
-    return await svc.get_fraud_rule(id)
-
+    rule = await svc.get_fraud_rule(id)
+    if rule is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Rule not found")
+    
+    return rule
 
 @router.delete(
     path="/",
@@ -46,4 +49,8 @@ async def update_fraud_rule(
     fraud_rule: FraudRuleUpdate,
     svc: Annotated[FraudRulesService, Depends(get_fraud_rules_service)]
 ):
-    return await svc.update_fraud_rule(id, fraud_rule)
+    rule = await svc.update_fraud_rule(id, fraud_rule)
+    if rule is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Rule not found")
+    
+    return rule
