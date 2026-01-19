@@ -6,7 +6,7 @@ from database.relational_db import (
     UoW,
     FraudRule,
 )
-from domain.fraud_rules import FraudRuleCreate
+from domain.fraud_rules import FraudRuleCreate, FraudRuleUpdate
 from sqlalchemy.exc import IntegrityError
 
 from .exceptions import RuleNameAlreadyExists
@@ -46,3 +46,12 @@ class FraudRulesService:
             raise RuleNameAlreadyExists()
         
         return rule
+    
+    async def deactivate_fraud_rule(self, id: UUID) -> FraudRule | None:
+        rule = await self.fraud_rules_repo.get_by_id(id)
+        if rule is None:
+            return None
+        
+        rule.enabled = False
+        return rule
+

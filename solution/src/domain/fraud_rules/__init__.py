@@ -1,2 +1,1 @@
-from .rules import FraudRuleCreate, FraudRuleModel
-
+from .rules import FraudRuleCreate, FraudRuleModel, FraudRuleUpdate

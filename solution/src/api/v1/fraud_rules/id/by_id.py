@@ -1,12 +1,38 @@
-from typing import Annotated
 from uuid import UUID
+from typing import Annotated
+from fastapi import APIRouter, Depends, status, Path, HTTPException
 
-from fastapi import APIRouter, Depends, HTTPException, Path, status
-
-from core.security import auth_user, require
-from database.relational_db import User
-from domain.users import UserModel, UserRole, UserUpdateRequest
-from service.users import UserService, get_user_service
+from core.security import require
+from domain.users import UserRole
+from domain.fraud_rules import FraudRuleModel, FraudRuleUpdate
+from service.fraud_rules import FraudRulesService, get_fraud_rules_service
 
 router = APIRouter()
+
+
+@router.get(
+    path="/",
+    response_model=FraudRuleModel,
+    dependencies=[Depends(require(UserRole.ADMIN))],
+)
+async def get_fraud_rule_by_id(
+    id: Annotated[UUID, Path(...)],
+    svc: Annotated[FraudRulesService, Depends(get_fraud_rules_service)]
+):
+    return await svc.get_fraud_rule(id)
+
+
+@router.delete(
+    path="/",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require(UserRole.ADMIN))],
+)
+async def deactivate_fraud_rule(
+    id: Annotated[UUID, Path(...)],
+    svc: Annotated[FraudRulesService, Depends(get_fraud_rules_service)]
+):
+    rule = await svc.deactivate_fraud_rule(id)
+    if rule is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Rule not found")
+
 
