@@ -14,10 +14,10 @@ router = APIRouter()
 @router.get(
     path="/",
     response_model=UserModel,
-    description="Get user profile by id.",
+    description="Get user profile by their id.",
 )
 async def get_user_by_id(
-    id: Annotated[UUID, Path(..., description="User id")],
+    id: Annotated[UUID, Path(...)],
     actor: Annotated[User, Depends(auth_user)],
     svc: Annotated[UserService, Depends(get_user_service)],
 ):
@@ -34,11 +34,11 @@ async def get_user_by_id(
 @router.put(
     path="/",
     response_model=UserModel,
-    description="Update user profile by id.",
+    description="Update user profile by their id.",
 )
 async def update_user_by_id(
     payload: UserUpdateRequest,
-    id: Annotated[UUID, Path(..., description="User id")],
+    id: Annotated[UUID, Path(...)],
     actor: Annotated[User, Depends(auth_user)],
     svc: Annotated[UserService, Depends(get_user_service)],
 ):
@@ -57,10 +57,10 @@ async def update_user_by_id(
     path="/",
     status_code=204,
     dependencies=[Depends(require(UserRole.ADMIN))],
-    description="Deactivate user by id (soft delete).",
+    description="Deactivate user by their id.",
 )
 async def deactivate_user(
-    id: Annotated[UUID, Path(..., description="User id")],
+    id: Annotated[UUID, Path(...)],
     svc: Annotated[UserService, Depends(get_user_service)],
 ):
     user = await svc.get_user(id)
@@ -68,4 +68,3 @@ async def deactivate_user(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="User not found")
 
     await svc.deactivate_user(user)
-    return

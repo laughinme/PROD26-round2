@@ -6,7 +6,14 @@ from database.relational_db import (
     UoW,
     FraudRule,
 )
-from domain.fraud_rules import FraudRuleCreate, FraudRuleUpdate
+from domain.fraud_rules import (
+    FraudRuleCreate,
+    FraudRuleUpdate,
+    DslValidateRequest,
+    DslValidateResponse,
+    DslException,
+)
+from dsl import validate_expression
 from sqlalchemy.exc import IntegrityError
 
 from .exceptions import RuleNameAlreadyExists
@@ -30,6 +37,9 @@ class FraudRulesService:
         return await self.fraud_rules_repo.list_all()
     
     async def create_fraud_rule(self, fraud_rule: FraudRuleCreate) -> FraudRule:
+        print(fraud_rule.dsl_expression)
+        
+        
         rule = FraudRule(
             name=fraud_rule.name,
             description=fraud_rule.description,
@@ -46,6 +56,22 @@ class FraudRulesService:
             raise RuleNameAlreadyExists()
         
         return rule
+
+    async def validate_dsl(self, payload: DslValidateRequest) -> DslValidateResponse:
+        try:
+            print(payload.dsl_expression)
+            normalized = validate_expression(payload.dsl_expression)
+            return DslValidateResponse(
+                isValid=True,
+                normalizedExpression=normalized,
+                errors=[],
+            )
+        except DslException as exc:
+            return DslValidateResponse(
+                isValid=False,
+                normalizedExpression=None,
+                errors=[exc.to_error()],
+            )
     
     async def deactivate_fraud_rule(self, id: UUID) -> FraudRule | None:
         rule = await self.fraud_rules_repo.get_by_id(id)
