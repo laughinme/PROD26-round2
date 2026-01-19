@@ -1,0 +1,18 @@
+from fastapi import APIRouter
+
+
+def get_fraud_rules_router() -> APIRouter:
+    from .rules import router as rules_router
+    from .id import get_fraud_rule_id_router
+
+
+    router = APIRouter(
+        prefix='/fraud-rules',
+        tags=['FraudRules'],
+        responses={401: {"description": "Not authorized"}}
+    )
+
+    router.include_router(rules_router)
+    router.include_router(get_fraud_rule_id_router())
+    
+    return router

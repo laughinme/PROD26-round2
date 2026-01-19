@@ -42,11 +42,11 @@ class UserService:
 
         # TODO: I have to figure out if it has to raise an error or just ignore. Waiting for answer.
         if actor.role != UserRole.ADMIN:
-            # if "role" in data and data["role"] != target.role:
-            if "role" in data:
+            if "role" in data and data["role"] != user.role:
+            # if "role" in data:
                 raise Forbidden()
-            # if "is_active" in data and data["is_active"] != target.is_active:
-            if "is_active" in data:
+            if "is_active" in data and data["is_active"] != user.is_active:
+            # if "is_active" in data:
                 raise Forbidden()
 
         for field, value in data.items():
