@@ -1,5 +1,5 @@
 from typing import Annotated
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends
 
 from core.security import require
 from domain.users import UserRole
@@ -10,7 +10,7 @@ router = APIRouter()
 
 
 @router.post(
-    path="/",
+    path="/validate",
     response_model=DslValidateResponse,
     dependencies=[Depends(require(UserRole.ADMIN))],
 )
@@ -18,9 +18,4 @@ async def validate_dsl(
     payload: DslValidateRequest,
     svc: Annotated[FraudRulesService, Depends(get_fraud_rules_service)]
 ):
-    # return await svc.validate_dsl(payload)
-    return DslValidateResponse(
-        isValid=True,
-        normalizedExpression=None,
-        errors=[],
-    )
+    return await svc.validate_dsl(payload)
