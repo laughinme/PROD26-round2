@@ -55,3 +55,14 @@ class FraudRulesService:
         rule.enabled = False
         return rule
 
+    async def update_fraud_rule(self, id: UUID, fraud_rule: FraudRuleUpdate) -> FraudRule | None:
+        rule = await self.fraud_rules_repo.get_by_id(id)
+        if rule is None:
+            return None
+        
+        rule.name = fraud_rule.name
+        rule.description = fraud_rule.description
+        rule.dsl_expression = fraud_rule.dsl_expression
+        rule.enabled = fraud_rule.enabled
+        rule.priority = fraud_rule.priority
+        return rule

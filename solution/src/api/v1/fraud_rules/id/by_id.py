@@ -36,3 +36,14 @@ async def deactivate_fraud_rule(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Rule not found")
 
 
+@router.put(
+    path="/",
+    response_model=FraudRuleModel,
+    dependencies=[Depends(require(UserRole.ADMIN))],
+)
+async def update_fraud_rule(
+    id: Annotated[UUID, Path(...)],
+    fraud_rule: FraudRuleUpdate,
+    svc: Annotated[FraudRulesService, Depends(get_fraud_rules_service)]
+):
+    return await svc.update_fraud_rule(id, fraud_rule)
