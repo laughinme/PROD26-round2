@@ -1,23 +1,22 @@
-from fastapi import HTTPException, status
+from domain.errors import AppError, ErrorCode
 
-class WrongCredentials(HTTPException):
-    def __init__(self, *args, **kwargs):
-        super().__init__(status_code=status.HTTP_401_UNAUTHORIZED, detail='Wrong credentials passed')
 
-class NotAuthenticated(HTTPException):
-    def __init__(self, *args, **kwargs):
-        super().__init__(status_code=status.HTTP_401_UNAUTHORIZED, detail='Not authenticated')
+class WrongCredentials(AppError):
+    status_code = 401
+    code = ErrorCode.UNAUTHORIZED
+    default_message = "Wrong credentials passed"
 
-class AlreadyExists(HTTPException):
-    def __init__(self, *args, **kwargs):
-        super().__init__(
-            status_code=status.HTTP_409_CONFLICT,
-            detail='This email is already taken'
-        )
+class NotAuthenticated(AppError):
+    status_code = 401
+    code = ErrorCode.UNAUTHORIZED
+    default_message = "Not authenticated"
 
-class UserInactive(HTTPException):
-    def __init__(self, *args, **kwargs):
-        super().__init__(
-            status_code=status.HTTP_423_LOCKED,
-            detail="User is inactive"
-        )
+class AlreadyExists(AppError):
+    status_code = 409
+    code = ErrorCode.EMAIL_ALREADY_EXISTS
+    default_message = "This email is already taken"
+
+class UserInactive(AppError):
+    status_code = 423
+    code = ErrorCode.USER_INACTIVE
+    default_message = "User is inactive"

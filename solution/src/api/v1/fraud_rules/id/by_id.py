@@ -1,10 +1,11 @@
 from uuid import UUID
 from typing import Annotated
-from fastapi import APIRouter, Depends, status, Path, HTTPException
+from fastapi import APIRouter, Depends, status, Path
 
 from core.security import require
 from domain.users import UserRole
 from domain.fraud_rules import FraudRuleModel, FraudRuleUpdate
+from domain.errors import AppError
 from service.fraud_rules import FraudRulesService, get_fraud_rules_service
 
 router = APIRouter()
@@ -21,7 +22,7 @@ async def get_fraud_rule_by_id(
 ):
     rule = await svc.get_fraud_rule(id)
     if rule is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Rule not found")
+        raise AppError("Rule not found", status_code=status.HTTP_404_NOT_FOUND)
     
     return rule
 
@@ -36,7 +37,7 @@ async def deactivate_fraud_rule(
 ):
     rule = await svc.deactivate_fraud_rule(id)
     if rule is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Rule not found")
+        raise AppError("Rule not found", status_code=status.HTTP_404_NOT_FOUND)
 
 
 @router.put(
@@ -51,6 +52,6 @@ async def update_fraud_rule(
 ):
     rule = await svc.update_fraud_rule(id, fraud_rule)
     if rule is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Rule not found")
+        raise AppError("Rule not found", status_code=status.HTTP_404_NOT_FOUND)
     
     return rule
