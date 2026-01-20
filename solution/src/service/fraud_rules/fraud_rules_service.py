@@ -91,4 +91,10 @@ class FraudRulesService:
         rule.dsl_expression = fraud_rule.dsl_expression
         rule.enabled = fraud_rule.enabled
         rule.priority = fraud_rule.priority
+        
+        try:
+            await self.uow.flush()
+        except IntegrityError:
+            raise RuleNameAlreadyExists()
+        
         return rule

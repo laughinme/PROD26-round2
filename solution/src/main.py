@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from starlette.middleware.cors import CORSMiddleware
 
 from api import get_api_routers
-# from api.errors import setup_error_handlers
+from api.errors import setup_error_handlers
 from core.config import Settings, configure_logging
 from database.redis import get_redis
 from database.relational_db import wait_for_db
@@ -32,7 +32,7 @@ app = FastAPI(
 )
 
 # Setup error handlers
-# setup_error_handlers(app)
+setup_error_handlers(app)
 
 # Including routers
 app.include_router(get_api_routers())

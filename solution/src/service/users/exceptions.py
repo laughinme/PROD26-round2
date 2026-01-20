@@ -1,19 +1,16 @@
-from fastapi import HTTPException, status
+from domain.errors import AppError, ErrorCode
 
-class NotAuthenticated(HTTPException):
-    def __init__(self, *args, **kwargs):
-        super().__init__(status_code=401, detail='Not authenticated')
+class NotAuthenticated(AppError):
+    status_code = 401
+    code = ErrorCode.UNAUTHORIZED
+    default_message = "Not authenticated"
 
-class AlreadyExists(HTTPException):
-    def __init__(self, *args, **kwargs):
-        super().__init__(
-            status_code=status.HTTP_409_CONFLICT,
-            detail='This email is already taken'
-        )
+class AlreadyExists(AppError):
+    status_code = 409
+    code = ErrorCode.EMAIL_ALREADY_EXISTS
+    default_message = "This email is already taken"
 
-class Forbidden(HTTPException):
-    def __init__(self, *args, **kwargs):
-        super().__init__(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail='Role or is_active cannot be changed by this user'
-        )
+class Forbidden(AppError):
+    status_code = 403
+    code = ErrorCode.FORBIDDEN
+    default_message = "Role or is_active cannot be changed by this user"

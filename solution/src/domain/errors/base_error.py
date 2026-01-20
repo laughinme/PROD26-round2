@@ -1,23 +1,38 @@
-from pydantic import BaseModel
+from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from .error_codes import ErrorCode
 
 
-# class ApplicationHTTPError(Exception):
-#     """Base application HTTP error exposing HTTP metadata."""
+class ApiError(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
 
-#     status_code = 500
-#     error_code = "UNKNOWN_ERROR"
-#     default_message = "Unknown error"
-
-#     def __init__(self, message: str | None = None):
-#         self.message = message or self.default_message
-
-#     def __str__(self) -> str:
-#         return self.message
-
-
-class ErrorBody(BaseModel):
-    code: str
+    code: ErrorCode
     message: str
+    trace_id: str = Field(..., alias="traceId")
+    timestamp: datetime
+    path: str
+    details: dict[str, Any] | None = None
 
-class ErrorResponse(BaseModel):
-    error: ErrorBody
+
+class AppError(Exception):
+    status_code: int = 500
+    code: ErrorCode = ErrorCode.INTERNAL_SERVER_ERROR
+    default_message: str = "Internal server error"
+
+    def __init__(
+        self,
+        message: str | None = None,
+        *,
+        details: dict[str, Any] | None = None,
+        code: ErrorCode | None = None,
+        status_code: int | None = None,
+    ):
+        self.message = message or self.default_message
+        if code is not None:
+            self.code = code
+        if status_code is not None:
+            self.status_code = status_code
+        self.details = details

@@ -1,9 +1,7 @@
-from fastapi import HTTPException, status
+from domain.errors import AppError, ErrorCode
 
 
-class RuleNameAlreadyExists(HTTPException):
-    def __init__(self, *args, **kwargs):
-        super().__init__(
-            status_code=status.HTTP_409_CONFLICT,
-            detail='This rule name is already taken'
-        )
+class RuleNameAlreadyExists(AppError):
+    status_code = 409
+    code = ErrorCode.RULE_NAME_ALREADY_EXISTS
+    default_message = "This rule name is already taken"
