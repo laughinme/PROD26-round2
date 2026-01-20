@@ -15,11 +15,27 @@ class ApiError(BaseModel):
     timestamp: datetime
     path: str
     details: dict[str, Any] | None = None
+    
+class FieldError(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
 
+    field: str
+    issue: str
+    rejected_value: Any | None = Field(None, alias="rejectedValue")
+
+class ValidationError(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    code: ErrorCode = Field(ErrorCode.VALIDATION_FAILED)
+    message: str
+    trace_id: str = Field(..., alias="traceId")
+    timestamp: datetime
+    path: str
+    field_errors: list[FieldError] = Field(..., alias="fieldErrors")
 
 class AppError(Exception):
     status_code: int = 500
-    code: ErrorCode = ErrorCode.INTERNAL_SERVER_ERROR
+    code: ErrorCode | None = None
     default_message: str = "Internal server error"
 
     def __init__(
@@ -31,8 +47,11 @@ class AppError(Exception):
         status_code: int | None = None,
     ):
         self.message = message or self.default_message
-        if code is not None:
-            self.code = code
         if status_code is not None:
             self.status_code = status_code
+        if code is not None:
+            self.code = code
         self.details = details
+
+    def __str__(self) -> str:
+        return str(self.code)
