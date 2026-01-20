@@ -10,7 +10,7 @@ router = APIRouter()
 
 
 @router.get(
-    path="/",
+    path="/users",
     response_model=PagedResponse[UserModel],
     dependencies=[Depends(require(UserRole.ADMIN))],
     description="List users. Only admin can access this endpoint.",
@@ -31,7 +31,7 @@ async def list_users(
 
 
 @router.post(
-    path="/",
+    path="/users",
     response_model=UserModel,
     status_code=201,
     dependencies=[Depends(require(UserRole.ADMIN))],

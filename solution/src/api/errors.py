@@ -38,40 +38,40 @@ def setup_error_handlers(app: FastAPI):
             status_code=exc.status_code,
         )
 
-    @app.exception_handler(HTTPException)
-    async def fastapi_http_exception_handler(request: Request, exc: HTTPException):
-        details: dict | None = None
-        specified_code: ErrorCode | None = None
+    # @app.exception_handler(HTTPException)
+    # async def fastapi_http_exception_handler(request: Request, exc: HTTPException):
+    #     details: dict | None = None
+    #     specified_code: ErrorCode | None = None
 
-        if isinstance(exc.detail, str):
-            message = exc.detail
-        elif isinstance(exc.detail, dict):
-            message = exc.detail.get("message", UNKNOWN_ERROR_MESSAGE)
-            details = exc.detail.get("details")
-            code_value = exc.detail.get("code")
-            if isinstance(code_value, ErrorCode):
-                specified_code = code_value
-            elif isinstance(code_value, str):
-                try:
-                    specified_code = ErrorCode(code_value)
-                except ValueError:
-                    specified_code = None
-        else:
-            message = str(exc.detail) if exc.detail else UNKNOWN_ERROR_MESSAGE
+    #     if isinstance(exc.detail, str):
+    #         message = exc.detail
+    #     elif isinstance(exc.detail, dict):
+    #         message = exc.detail.get("message", UNKNOWN_ERROR_MESSAGE)
+    #         details = exc.detail.get("details")
+    #         code_value = exc.detail.get("code")
+    #         if isinstance(code_value, ErrorCode):
+    #             specified_code = code_value
+    #         elif isinstance(code_value, str):
+    #             try:
+    #                 specified_code = ErrorCode(code_value)
+    #             except ValueError:
+    #                 specified_code = None
+    #     else:
+    #         message = str(exc.detail) if exc.detail else UNKNOWN_ERROR_MESSAGE
 
-        error_code = _resolve_code(exc.status_code, specified_code)
-        payload = ApiError(
-            code=error_code,
-            message=message,
-            traceId=get_trace_id(request),
-            timestamp=datetime.now(UTC),
-            path=request.url.path,
-            details=details,
-        )
-        return JSONResponse(
-            status_code=exc.status_code,
-            content=payload.model_dump(mode="json", by_alias=True, exclude_none=True),
-        )
+    #     error_code = _resolve_code(exc.status_code, specified_code)
+    #     payload = ApiError(
+    #         code=error_code,
+    #         message=message,
+    #         traceId=get_trace_id(request),
+    #         timestamp=datetime.now(UTC),
+    #         path=request.url.path,
+    #         details=details,
+    #     )
+    #     return JSONResponse(
+    #         status_code=exc.status_code,
+    #         content=payload.model_dump(mode="json", by_alias=True, exclude_none=True),
+    #     )
         
     @app.exception_handler(Exception)
     async def fallback_exception_handler(request: Request, exc: Exception):

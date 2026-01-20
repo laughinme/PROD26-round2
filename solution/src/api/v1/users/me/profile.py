@@ -10,7 +10,7 @@ router = APIRouter()
 
 
 @router.get(
-    path="/",
+    path="/me",
     response_model=UserModel,
 )
 async def get_profile(
@@ -20,7 +20,7 @@ async def get_profile(
 
 
 @router.put(
-    path="/",
+    path="/me",
     response_model=UserModel,
 )
 async def update_profile(

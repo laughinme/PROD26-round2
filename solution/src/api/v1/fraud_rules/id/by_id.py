@@ -12,7 +12,7 @@ router = APIRouter()
 
 
 @router.get(
-    path="/",
+    path="/{id}",
     response_model=FraudRuleModel,
     dependencies=[Depends(require(UserRole.ADMIN))],
 )
@@ -27,7 +27,7 @@ async def get_fraud_rule_by_id(
     return rule
 
 @router.delete(
-    path="/",
+    path="/{id}",
     status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[Depends(require(UserRole.ADMIN))],
 )
@@ -41,7 +41,7 @@ async def deactivate_fraud_rule(
 
 
 @router.put(
-    path="/",
+    path="/{id}",
     response_model=FraudRuleModel,
     dependencies=[Depends(require(UserRole.ADMIN))],
 )

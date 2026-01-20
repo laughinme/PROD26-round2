@@ -6,6 +6,9 @@ def get_users_router() -> APIRouter:
     from .manage_admin import router as manage_admin_router
     from .id import get_user_id_router
     
+    no_prefix_router = APIRouter()
+    no_prefix_router.include_router(manage_admin_router)
+    
     router = APIRouter(
         prefix='/users',
         tags=['Users'],
@@ -13,7 +16,8 @@ def get_users_router() -> APIRouter:
     )
 
     router.include_router(get_me_router())
-    router.include_router(manage_admin_router)
     router.include_router(get_user_id_router())
+    
+    no_prefix_router.include_router(router)
     
     return router

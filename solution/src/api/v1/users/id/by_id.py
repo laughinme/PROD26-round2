@@ -13,7 +13,7 @@ router = APIRouter()
 
 
 @router.get(
-    path="/",
+    path="/{id}",
     response_model=UserModel,
     description="Get user profile by their id.",
 )
@@ -33,7 +33,7 @@ async def get_user_by_id(
 
 
 @router.put(
-    path="/",
+    path="/{id}",
     response_model=UserModel,
     description="Update user profile by their id.",
 )
@@ -55,7 +55,7 @@ async def update_user_by_id(
 
 
 @router.delete(
-    path="/",
+    path="/{id}",
     status_code=204,
     dependencies=[Depends(require(UserRole.ADMIN))],
     description="Deactivate user by their id.",

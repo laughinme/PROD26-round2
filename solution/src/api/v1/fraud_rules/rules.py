@@ -10,7 +10,7 @@ router = APIRouter()
 
 
 @router.post(
-    path="/",
+    path="/fraud-rules",
     response_model=FraudRuleModel,
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(require(UserRole.ADMIN))],
@@ -23,7 +23,7 @@ async def create_fraud_rule(
 
 
 @router.get(
-    path="/",
+    path="/fraud-rules",
     response_model=list[FraudRuleModel],
     dependencies=[Depends(require(UserRole.ADMIN))],
 )
