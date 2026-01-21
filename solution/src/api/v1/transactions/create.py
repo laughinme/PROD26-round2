@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, status
 from core.security import auth_user
 from database.relational_db import User
 from domain.transactions import TransactionCreateRequest, TransactionDecision
-# from service.transactions import TransactionService, get_transaction_service
+from service.transactions import TransactionService, get_transaction_service
 
 router = APIRouter()
 
@@ -19,6 +19,6 @@ router = APIRouter()
 async def create_transaction(
     payload: TransactionCreateRequest,
     user: Annotated[User, Depends(auth_user)],
-    # svc: Annotated[TransactionService, Depends(get_transaction_service)],
+    svc: Annotated[TransactionService, Depends(get_transaction_service)],
 ):
-    pass
+    return await svc.create_transaction(payload, user)

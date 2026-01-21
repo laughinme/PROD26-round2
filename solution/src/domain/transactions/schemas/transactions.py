@@ -1,9 +1,9 @@
-from datetime import datetime
+from datetime import datetime, timedelta, UTC
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from domain.common import CreatedAtModel
 from domain.transactions.enums import TransactionChannel, TransactionStatus
@@ -26,7 +26,7 @@ class TransactionModel(CreatedAtModel):
     channel: TransactionChannel | None = Field(None)
     location: TransactionLocationModel | None = Field(None)
     is_fraud: bool = Field(..., alias="isFraud")
-    metadata: dict[str, Any] | None = Field(None)
+    metadata_: dict[str, Any] | None = Field(None, alias="metadata")
 
 
 class TransactionCreateRequest(BaseModel):
@@ -44,6 +44,16 @@ class TransactionCreateRequest(BaseModel):
     location: TransactionLocationModel | None = Field(None)
     metadata: dict[str, Any] | None = Field(None)
 
+    @model_validator(mode="after")
+    def timestamp_evaluation(self):
+        # TODO: wait for answer and call back later
+        # if self.timestamp.tzinfo is None:
+        #     self.timestamp = self.timestamp.replace(tzinfo=UTC)
+            
+        now = datetime.now(UTC)
+        if self.timestamp > now + timedelta(minutes=5):
+            raise ValueError("transaction cant be more than 5 minutes in the future")
+        return self
 
 class FraudRuleEvaluationResult(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
@@ -51,9 +61,11 @@ class FraudRuleEvaluationResult(BaseModel):
     rule_id: UUID = Field(..., alias="ruleId")
     rule_name: str = Field(..., alias="ruleName")
     priority: int = Field(..., ge=1)
-    enabled: bool = Field(...)
     matched: bool = Field(...)
     description: str = Field(...)
+    
+    # NOTE: removed in v1.0.6
+    # enabled: bool = Field(...)
 
 
 class TransactionDecision(BaseModel):
@@ -61,4 +73,3 @@ class TransactionDecision(BaseModel):
 
     transaction: TransactionModel = Field(...)
     rule_results: list[FraudRuleEvaluationResult] = Field(..., alias="ruleResults")
-
