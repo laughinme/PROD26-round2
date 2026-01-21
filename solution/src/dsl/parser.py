@@ -1,4 +1,4 @@
-from domain.fraud_rules import DslUnsupportedTier
+from domain.fraud_rules import DslParseError
 
 
 def normalize_expression(expression: str) -> str:
@@ -8,4 +8,4 @@ def normalize_expression(expression: str) -> str:
 def validate_expression(expression: str) -> str:
     normalized = normalize_expression(expression)
     # print(normalized)
-    raise DslUnsupportedTier("DSL tier is not supported yet")
+    raise DslParseError("DSL tier is not supported yet", position=0, near=normalized)
