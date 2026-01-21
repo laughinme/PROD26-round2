@@ -20,4 +20,4 @@ class PagedResponse(BaseModel, Generic[T]):
     items: list[T] = Field(...)
     total: int = Field(..., ge=0)
     page: int = Field(..., ge=0)
-    size: int = Field(..., ge=1, le=100)
+    size: int = Field(..., ge=1)
