@@ -18,7 +18,7 @@ class Transaction(TimestampMixin, Base):
     
     user_id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("users.id"), nullable=False)
     
-    amount: Mapped[Decimal] = mapped_column(Numeric(precision=10, scale=2), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(precision=11, scale=2), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     status: Mapped[TransactionStatus] = mapped_column(ENUM(TransactionStatus), nullable=False)
     merchant_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -33,6 +33,8 @@ class Transaction(TimestampMixin, Base):
     
     is_fraud: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     
-    metadata_: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    rule_results: Mapped[list[dict]] = mapped_column(JSONB, nullable=False, default=list)
+
+    metadata_: Mapped[dict | None] = mapped_column("metadata", JSONB, nullable=True)
     
     # user: Mapped["User"] = relationship("User", back_populates="transactions")
