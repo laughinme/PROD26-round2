@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 
@@ -26,6 +27,12 @@ def get_trace_id(request: Request) -> str:
 def obtain_code(status_code: int, specified_code: ErrorCode | None = None) -> ErrorCode:
     if specified_code is not None: return specified_code
     return ERROR_CODES_BY_STATUS.get(status_code, ErrorCode.INTERNAL_SERVER_ERROR)
+
+def predicament(value):
+    try:
+        return jsonable_encoder(value)
+    except Exception:
+        return str(value)
 
 
 def setup_error_handlers(app: FastAPI):
@@ -76,7 +83,7 @@ def setup_error_handlers(app: FastAPI):
                 FieldError(
                     field=field,
                     issue=error.get("msg", "something strange happened"),
-                    rejectedValue=error.get("input"),
+                    rejectedValue=predicament(error.get("input")),
                 )
             )
 
