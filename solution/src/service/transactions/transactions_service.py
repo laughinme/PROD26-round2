@@ -43,6 +43,9 @@ class TransactionService:
         if actor.id != payload.user_id:
             if actor.role != UserRole.ADMIN:
                 raise AppError("You can only create transactions for yourself", status_code=403)
+            
+            if payload.user_id is None:
+                raise AppError("user_id is required for admin", status_code=422)
         
             target_user = await self.user_repo.get_by_id(payload.user_id)
             if target_user is None:
@@ -121,13 +124,12 @@ class TransactionService:
         if from_ and to and from_ >= to:
             raise AppError("from must be less than to", status_code=422)
         
-        if from_ and to and from_ - to > timedelta(days=90):
+        if from_ and to and (to - from_) > timedelta(days=90):
             raise AppError("from and to must be less than 90 days apart", status_code=422)
-
-        if actor.role != UserRole.ADMIN:
-            if user_id is not None and user_id != actor.id:
-                raise AppError("You can only view your own transactions", status_code=403)
+        
+        if actor.role == UserRole.USER:
             user_id = actor.id
+
 
         transactions, total = await self.transaction_repo.list_transactions(
             user_id=user_id,
