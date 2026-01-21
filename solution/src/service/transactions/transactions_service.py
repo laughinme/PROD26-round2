@@ -142,3 +142,20 @@ class TransactionService:
         )
 
         return transactions, total
+
+    async def get_transaction(
+        self,
+        id: UUID,
+        user: User,
+    ) -> TransactionDecision | None:
+        transaction = await self.transaction_repo.get_by_id(id)
+        if transaction is None:
+            return None
+        
+        if user.role == UserRole.USER and transaction.user_id != user.id:
+            raise AppError("You can only view your own transactions", status_code=403)
+        
+        return TransactionDecision(
+            transaction=TransactionModel.model_validate(transaction),
+            ruleResults=transaction.rule_results,
+        )
