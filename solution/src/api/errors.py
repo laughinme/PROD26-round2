@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 
@@ -76,7 +77,7 @@ def setup_error_handlers(app: FastAPI):
                 FieldError(
                     field=field,
                     issue=error.get("msg", "something strange happened"),
-                    rejectedValue=error.get("input"),
+                    rejectedValue=jsonable_encoder(error.get("input")),
                 )
             )
 
