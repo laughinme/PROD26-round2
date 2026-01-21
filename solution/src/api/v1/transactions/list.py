@@ -21,13 +21,13 @@ router = APIRouter()
 async def list_transactions(
     user: Annotated[User, Depends(auth_user)],
     svc: Annotated[TransactionService, Depends(get_transaction_service)],
-    user_id: Annotated[UUID | None, Query(None, alias="userId")],
-    status: Annotated[TransactionStatus | None, Query(None)],
-    is_fraud: Annotated[bool | None, Query(None, alias="isFraud")],
-    from_: Annotated[datetime | None, Query(None, alias="from")],
-    to: Annotated[datetime | None, Query(None)],
-    page: Annotated[int, Query(0, ge=0)],
-    size: Annotated[int, Query(20, ge=1, le=100)],
+    user_id: Annotated[UUID | None, Query(..., alias="userId")] = None,
+    status: Annotated[TransactionStatus | None, Query(...)] = None,
+    is_fraud: Annotated[bool | None, Query(..., alias="isFraud")] = None,
+    from_: Annotated[datetime | None, Query(..., alias="from")] = None,
+    to: Annotated[datetime | None, Query(...)] = None,
+    page: Annotated[int, Query(..., ge=0)] = 0,
+    size: Annotated[int, Query(..., ge=1, le=100)] = 20,
 ):
     transactions, total = await svc.list_transactions(
         actor=user,
@@ -40,6 +40,11 @@ async def list_transactions(
         size=size,
     )
     
+    # print('all good')
+    # print(transactions)
+    # print(total)
+    # print(page)
+    # print(size)
     return PagedResponse[TransactionModel](
         items=[TransactionModel.model_validate(tr) for tr in transactions],
         total=total,

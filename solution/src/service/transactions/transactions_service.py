@@ -76,7 +76,7 @@ class TransactionService:
 
         location_data = None
         if payload.location is not None:
-            location_data = payload.location.model_dump(exclude_none=True)
+            location_data = payload.location.model_dump(mode="json", exclude_none=True)
 
         transaction = Transaction(
             user_id=target_user.id,
@@ -91,7 +91,7 @@ class TransactionService:
             channel=payload.channel,
             location=location_data,
             is_fraud=is_fraud,
-            rule_results=[item.model_dump(by_alias=True) for item in rule_results],
+            rule_results=[item.model_dump(mode="json", by_alias=True) for item in rule_results],
             metadata_=payload.metadata,
         )
 
@@ -99,7 +99,7 @@ class TransactionService:
 
         return TransactionDecision(
             transaction=TransactionModel.model_validate(transaction),
-            ruleResults=rule_results,
+            ruleResults=[FraudRuleEvaluationResult.model_validate(item) for item in rule_results],
         )
 
     async def list_transactions(
@@ -153,5 +153,5 @@ class TransactionService:
         
         return TransactionDecision(
             transaction=TransactionModel.model_validate(transaction),
-            ruleResults=transaction.rule_results,
+            ruleResults=[FraudRuleEvaluationResult.model_validate(item) for item in transaction.rule_results],
         )

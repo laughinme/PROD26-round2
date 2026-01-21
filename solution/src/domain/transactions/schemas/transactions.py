@@ -26,7 +26,7 @@ class TransactionModel(CreatedAtModel):
     channel: TransactionChannel | None = Field(None)
     location: TransactionLocationModel | None = Field(None)
     is_fraud: bool = Field(..., alias="isFraud")
-    metadata_: dict[str, Any] | None = Field(None, alias="metadata")
+    metadata_: dict | None = Field(None, serialization_alias="metadata")
 
 
 class TransactionCreateRequest(BaseModel):

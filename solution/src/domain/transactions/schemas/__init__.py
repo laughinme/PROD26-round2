@@ -4,7 +4,5 @@ from .transactions import (
     TransactionCreateRequest,
     FraudRuleEvaluationResult,
     TransactionDecision,
-    # TransactionBatchCreateRequest,
-    # TransactionBatchResultItem,
-    # TransactionBatchResult,
 )
+from .batch import TransactionBatchCreateRequest, TransactionBatchResultItem, TransactionBatchResult
