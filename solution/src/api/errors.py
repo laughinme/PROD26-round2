@@ -58,7 +58,7 @@ def setup_error_handlers(app: FastAPI):
             field_errors.append(
                 FieldError(
                     field=field,
-                    issue=error.get("msg", "Invalid value"),
+                    issue=error.get("msg", "something strange happened"),
                     rejectedValue=error.get("input"),
                 )
             )
@@ -72,8 +72,8 @@ def setup_error_handlers(app: FastAPI):
             fieldErrors=field_errors,
         )
         return JSONResponse(
+            content=payload.model_dump(mode="json", by_alias=True, exclude_none=True),
             status_code=422,
-            content=payload.model_dump(by_alias=True, exclude_none=True),
         )
         
     @app.exception_handler(Exception)
@@ -87,6 +87,6 @@ def setup_error_handlers(app: FastAPI):
             path=request.url.path,
         )
         return JSONResponse(
-            status_code=500,
             content=payload.model_dump(mode="json", by_alias=True, exclude_none=True),
+            status_code=500,
         )
