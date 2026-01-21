@@ -1,3 +1,6 @@
+from datetime import datetime, timedelta
+from uuid import UUID
+
 from database.relational_db import (
     FraudRulesInterface,
     Transaction,
@@ -12,9 +15,10 @@ from domain.transactions import (
     TransactionCreateRequest,
     TransactionDecision,
     TransactionStatus,
-    TransactionModel
+    TransactionModel,
 )
 from domain.users import UserRole
+from utils.rfctime import to_tz_aware
 
 
 class TransactionService:
@@ -98,3 +102,41 @@ class TransactionService:
             transaction=TransactionModel.model_validate(transaction),
             ruleResults=rule_results,
         )
+
+    async def list_transactions(
+        self,
+        *,
+        actor: User,
+        user_id: UUID | None,
+        status: TransactionStatus | None,
+        is_fraud: bool | None,
+        from_: datetime | None,
+        to: datetime | None,
+        page: int,
+        size: int,
+    ) -> tuple[list[Transaction], int]:
+        from_ = to_tz_aware(from_) if from_ is not None else None
+        to = to_tz_aware(to) if to is not None else None
+
+        if from_ and to and from_ >= to:
+            raise AppError("from must be less than to", status_code=422)
+        
+        if from_ and to and from_ - to > timedelta(days=90):
+            raise AppError("from and to must be less than 90 days apart", status_code=422)
+
+        if actor.role != UserRole.ADMIN:
+            if user_id is not None and user_id != actor.id:
+                raise AppError("You can only view your own transactions", status_code=403)
+            user_id = actor.id
+
+        transactions, total = await self.transaction_repo.list_transactions(
+            user_id=user_id,
+            status=status,
+            is_fraud=is_fraud,
+            from_=from_,
+            to=to,
+            page=page,
+            size=size,
+        )
+
+        return transactions, total

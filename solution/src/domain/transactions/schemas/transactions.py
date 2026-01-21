@@ -46,9 +46,9 @@ class TransactionCreateRequest(BaseModel):
 
     @model_validator(mode="after")
     def timestamp_evaluation(self):
-        # TODO: wait for answer and call back later
-        # if self.timestamp.tzinfo is None:
-        #     self.timestamp = self.timestamp.replace(tzinfo=UTC)
+        # i got answered
+        if self.timestamp.tzinfo is None:
+            self.timestamp = self.timestamp.replace(tzinfo=UTC)
             
         now = datetime.now(UTC)
         if self.timestamp > now + timedelta(minutes=5):
