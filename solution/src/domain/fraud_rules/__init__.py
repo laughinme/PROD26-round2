@@ -7,6 +7,4 @@ from .errors import (
     DslParseError,
     DslInvalidField,
     DslInvalidOperator,
-    DslUnsupportedTier,
-    DslTooComplex,
 )

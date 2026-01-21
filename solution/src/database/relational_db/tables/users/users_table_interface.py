@@ -35,6 +35,7 @@ class UserInterface:
     async def list_users_and_total(self, page: int, size: int) -> tuple[list[User], int]:
         stmt = (
             select(User, func.count().over().label('total'))
+            .order_by(User.created_at.asc(), User.id.asc())
             .offset(page * size)
             .limit(size)
         )

@@ -4,8 +4,6 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class DslErrorCode(StrEnum):
-    DSL_TOO_COMPLEX = "DSL_TOO_COMPLEX"
-    DSL_UNSUPPORTED_TIER = "DSL_UNSUPPORTED_TIER"
     DSL_PARSE_ERROR = "DSL_PARSE_ERROR"
     DSL_INVALID_FIELD = "DSL_INVALID_FIELD"
     DSL_INVALID_OPERATOR = "DSL_INVALID_OPERATOR"
@@ -57,11 +55,3 @@ class DslInvalidField(DslException):
 
 class DslInvalidOperator(DslException):
     code = DslErrorCode.DSL_INVALID_OPERATOR
-
-
-class DslUnsupportedTier(DslException):
-    code = DslErrorCode.DSL_UNSUPPORTED_TIER
-
-
-class DslTooComplex(DslException):
-    code = DslErrorCode.DSL_TOO_COMPLEX
