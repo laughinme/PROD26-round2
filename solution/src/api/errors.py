@@ -28,6 +28,12 @@ def obtain_code(status_code: int, specified_code: ErrorCode | None = None) -> Er
     if specified_code is not None: return specified_code
     return ERROR_CODES_BY_STATUS.get(status_code, ErrorCode.INTERNAL_SERVER_ERROR)
 
+def predicament(value):
+    try:
+        return jsonable_encoder(value)
+    except Exception:
+        return str(value)
+
 
 def setup_error_handlers(app: FastAPI):
     """Setup reusable error handlers for the app."""
@@ -77,7 +83,7 @@ def setup_error_handlers(app: FastAPI):
                 FieldError(
                     field=field,
                     issue=error.get("msg", "something strange happened"),
-                    rejectedValue=jsonable_encoder(error.get("input")),
+                    rejectedValue=predicament(error.get("input")),
                 )
             )
 
