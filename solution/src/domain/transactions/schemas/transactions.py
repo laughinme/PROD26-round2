@@ -32,7 +32,7 @@ class TransactionModel(CreatedAtModel):
 class TransactionCreateRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
-    user_id: UUID | None = Field(None, alias="userId")
+    user_id: UUID = Field(..., alias="userId")
     amount: Decimal = Field(..., ge=Decimal("0.01"), le=Decimal("999999999.99"))
     currency: str = Field(..., pattern=r"^[A-Z]{3}$")
     merchant_id: str | None = Field(None, max_length=64, alias="merchantId")

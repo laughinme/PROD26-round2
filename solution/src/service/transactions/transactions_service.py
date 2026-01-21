@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 from uuid import UUID
 
 from database.relational_db import (
@@ -40,13 +40,10 @@ class TransactionService:
         actor: User,
     ) -> TransactionDecision:
         target_user = actor
-        if actor.id != payload.user_id:
-            if actor.role != UserRole.ADMIN:
+        if actor.role == UserRole.USER:
+            if payload.user_id != actor.id:
                 raise AppError("You can only create transactions for yourself", status_code=403)
-            
-            if payload.user_id is None:
-                raise AppError("user_id is required for admin", status_code=422)
-        
+        else:
             target_user = await self.user_repo.get_by_id(payload.user_id)
             if target_user is None:
                 raise AppError("User not found", status_code=404)
@@ -99,7 +96,6 @@ class TransactionService:
         )
 
         await self.transaction_repo.add(transaction)
-        # await self.uow.flush()
 
         return TransactionDecision(
             transaction=TransactionModel.model_validate(transaction),
@@ -118,8 +114,8 @@ class TransactionService:
         page: int,
         size: int,
     ) -> tuple[list[Transaction], int]:
-        from_ = to_tz_aware(from_) if from_ is not None else None
-        to = to_tz_aware(to) if to is not None else None
+        to = to_tz_aware(to) if to is not None else datetime.now(UTC)
+        from_ = to_tz_aware(from_) if from_ is not None else to - timedelta(days=90)
 
         if from_ and to and from_ >= to:
             raise AppError("from must be less than to", status_code=422)

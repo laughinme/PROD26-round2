@@ -13,6 +13,7 @@ class TransactionInterface:
     
     async def add(self, transaction: Transaction) -> Transaction:
         self.session.add(transaction)
+        await self.session.flush()
         return transaction
     
     async def get_by_id(self, id: UUID | str) -> Transaction | None:
@@ -45,7 +46,7 @@ class TransactionInterface:
         if from_ is not None:
             conditions.append(Transaction.timestamp >= from_)
         if to is not None:
-            conditions.append(Transaction.timestamp <= to)
+            conditions.append(Transaction.timestamp < to)
 
         stmt = (
             select(Transaction)
