@@ -49,6 +49,23 @@ def setup_error_handlers(app: FastAPI):
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request: Request, exc: RequestValidationError):
+        # for error in exc.errors():
+        #     error_type = error.get("type", "")
+        #     message = error.get("msg", "")
+        #     if error_type in {"json_invalid", "value_error.jsondecode"} or "JSON decode" in message:
+        #         payload = ApiError(
+        #             code=ErrorCode.BAD_REQUEST,
+        #             message="Invalid JSON",
+        #             traceId=str(uuid4()),
+        #             timestamp=datetime.now(UTC),
+        #             path=request.url.path,
+        #             details={"hint": "Check for commas and quotes"},
+        #         )
+        #         return JSONResponse(
+        #             content=payload.model_dump(mode="json", by_alias=True, exclude_none=True),
+        #             status_code=400,
+        #         )
+
         field_errors: list[FieldError] = []
 
         for error in exc.errors():
@@ -74,6 +91,28 @@ def setup_error_handlers(app: FastAPI):
         return JSONResponse(
             content=payload.model_dump(mode="json", by_alias=True, exclude_none=True),
             status_code=422,
+        )
+        
+    @app.exception_handler(HTTPException)
+    async def http_exception_handler(request: Request, exc: HTTPException):
+        status_code = exc.status_code
+        message = str(exc.detail) if exc.detail else UNKNOWN_ERROR_MESSAGE
+
+        if status_code == 415:
+            status_code = 400
+            message = "Unsupported Content-Type"
+        
+        payload = ApiError(
+            code=obtain_code(status_code),
+            message=message,
+            traceId=get_trace_id(request),
+            timestamp=datetime.now(UTC),
+            path=request.url.path,
+            details={"hint": "Check for commas and quotes"},
+        )
+        return JSONResponse(
+            content=payload.model_dump(mode="json", by_alias=True, exclude_none=True),
+            status_code=status_code,
         )
         
     @app.exception_handler(Exception)

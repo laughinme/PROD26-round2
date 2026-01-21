@@ -64,7 +64,7 @@ class CredentialsService:
             await self.user_repo.add(user)
             await self.uow.session.flush()
         except IntegrityError as e:
-            raise AlreadyExists()
+            raise AlreadyExists(email=payload.email)
         
         await self.uow.session.refresh(user)
         

@@ -46,7 +46,11 @@ class TransactionService:
         else:
             target_user = await self.user_repo.get_by_id(payload.user_id)
             if target_user is None:
-                raise AppError("User not found", status_code=404)
+                raise AppError(
+                    "User not found",
+                    status_code=404,
+                    details={"userId": str(payload.user_id)},
+                )
         
         if not target_user.is_active:
             raise AppError("User is inactive", status_code=403)
