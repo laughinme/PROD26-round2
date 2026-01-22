@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 async def ensure_admin() -> None:
 
-    email = config.ADMIN_EMAIL
+    email = config.ADMIN_EMAIL.strip().lower()
     full_name = config.ADMIN_FULLNAME
     password = config.ADMIN_PASSWORD.get_secret_value()
 

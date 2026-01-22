@@ -67,10 +67,11 @@ class UserService:
         return True
         
     async def create_user(self, payload: UserCreateRequest) -> User:
+        email = payload.email.strip().lower()
         password_hash = await hash_password(payload.password)
 
         user = User(
-            email=payload.email,
+            email=email,
             password_hash=password_hash,
             full_name=payload.full_name,
             region=payload.region,
@@ -84,6 +85,7 @@ class UserService:
         try:
             await self.user_repo.add(user)
             await self.uow.session.flush()
+            await self.uow.commit()
         except IntegrityError:
             raise AlreadyExists()
 

@@ -39,17 +39,21 @@ class CredentialsService:
     @staticmethod
     async def _hash_password(password: str) -> str:
         return await hash_password(password)
+
+    @staticmethod
+    def normalize_email(email: str) -> str:
+        return email.strip().lower()
     
     
     async def register(
         self,
         payload: RegisterRequest,
     ) -> tuple[str, User]:
-        
+        email = self.normalize_email(payload.email)
         password_hash = await self._hash_password(payload.password)
 
         user = User(
-            email=payload.email,
+            email=email,
             password_hash=password_hash,
             full_name=payload.full_name,
             region=payload.region,
@@ -63,8 +67,9 @@ class CredentialsService:
         try:
             await self.user_repo.add(user)
             await self.uow.session.flush()
-        except IntegrityError as e:
-            raise AlreadyExists(email=payload.email)
+            await self.uow.commit()
+        except IntegrityError:
+            raise AlreadyExists(email=email)
         
         await self.uow.session.refresh(user)
         
@@ -76,7 +81,8 @@ class CredentialsService:
         self,
         payload: LoginRequest,
     ) -> tuple[str, User]:
-        user = await self.user_repo.get_by_email(payload.email)
+        email = self.normalize_email(payload.email)
+        user = await self.user_repo.get_by_email(email)
         if user is None:
             raise WrongCredentials()
 

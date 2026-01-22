@@ -14,6 +14,7 @@ class UserInterface:
     
     async def add(self, user: User) -> User:
         self.session.add(user)
+        # await self.session.flush()
         return user
     
     async def get_by_id(self, id: UUID | str) -> User | None:
