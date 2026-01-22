@@ -29,6 +29,13 @@ def validate_tree(tree: Node) -> list[DslException]:
                 ))
 
             return
+        else:
+            errors.append(DslInvalidField(
+                    message=f"Unknown node type: {str(n)}",
+                    position=52,
+                    near='some position'
+                ))
+            return
 
 
     forward(tree)
