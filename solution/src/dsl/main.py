@@ -12,7 +12,8 @@ def validate_expression(dsl: str) -> tuple[str | None, list[DslError]]:
         return None, [e.to_error()]
     
     try:
-        ast = ToAbstractSyntaxTree().transform(tree)
+        transformer = ToAbstractSyntaxTree()
+        ast = transformer.transform(tree)
     except Exception as e:
         return None, [DslParseError(f"Unexpected error: {e}", position=0, near=dsl).to_error()]
     

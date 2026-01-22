@@ -1,3 +1,5 @@
+import time
+
 from lark import Lark, Tree
 from lark.exceptions import UnexpectedInput
 
@@ -65,8 +67,10 @@ if __name__ == "__main__":
     # print(tree.pretty())
 
     try:
+        time_start = time.time()
         tree = dsl_parser.parse(source)
         print(tree.pretty())
+        
         
         from .transform import ToAbstractSyntaxTree
         ast = ToAbstractSyntaxTree().transform(tree)
@@ -75,6 +79,9 @@ if __name__ == "__main__":
         from .normalize import normalize
         normalized = normalize(ast)
         print(normalized)
+        
+        time_end = time.time()
+        print(f"Time taken: {time_end - time_start} seconds")
         
     except UnexpectedInput as e:
         pos = int(e.pos_in_stream)

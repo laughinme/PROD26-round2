@@ -58,7 +58,7 @@ class FraudRulesService:
         return rule
 
     async def validate_dsl(self, payload: DslValidateRequest) -> DslValidateResponse:
-        print(payload.dsl_expression)
+        print(payload.dsl_expression, 'VALIDATION REQUEST')
         normalized, errors = validate_expression(payload.dsl_expression)
 
         errored = len(errors) > 0
