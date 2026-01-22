@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, UTC
-from uuid import UUID
+from uuid import UUID, uuid4
+from pydantic import ValidationError as PydanticValidationError
 
 from database.relational_db import (
     FraudRulesInterface,
@@ -9,13 +10,16 @@ from database.relational_db import (
     UserInterface,
     User,
 )
-from domain.errors import AppError
+from domain.errors import ApiError, AppError, ErrorCode, FieldError, predicament, obtain_code
 from domain.transactions import (
     FraudRuleEvaluationResult,
     TransactionCreateRequest,
     TransactionDecision,
     TransactionStatus,
     TransactionModel,
+    TransactionBatchCreateRequest,
+    TransactionBatchResult,
+    TransactionBatchResultItem,
 )
 from domain.users import UserRole
 from utils.rfctime import to_tz_aware
@@ -159,3 +163,80 @@ class TransactionService:
             transaction=TransactionModel.model_validate(transaction),
             ruleResults=[FraudRuleEvaluationResult.model_validate(item) for item in transaction.rule_results],
         )
+
+    async def batch_create_transactions(
+        self,
+        payload: TransactionBatchCreateRequest,
+        user: User,
+        url_path: str,
+    ) -> tuple[bool, TransactionBatchResult]:
+        items: list[TransactionBatchResultItem] = []
+        has_errors = False
+
+        for index, item in enumerate(payload.items):
+            try:
+                item_payload = TransactionCreateRequest.model_validate(item)
+                decision = await self.create_transaction(item_payload, user)
+                
+                items.append(
+                    TransactionBatchResultItem(
+                        index=index,
+                        decision=decision,
+                        error=None,
+                    )
+                )
+            except AppError as exc:
+                has_errors = True
+                code = exc.code or obtain_code(exc.status_code)
+                error = ApiError(
+                    code=code,
+                    message=exc.message,
+                    traceId=str(uuid4()),
+                    timestamp=datetime.now(UTC),
+                    path=url_path,
+                    details=exc.details,
+                )
+                
+                items.append(TransactionBatchResultItem(index=index, error=error, decision=None))
+                
+            except PydanticValidationError as exc:
+                has_errors = True
+                field_errors: list[FieldError] = []
+                for error in exc.errors():
+                    loc = error.get("loc", ())
+                    field_parts = [str(item) for item in loc if item not in {"body", "query", "path"}]
+                    field = ".".join(field_parts) if field_parts else "body"
+                    field_errors.append(
+                        FieldError(
+                            field=field,
+                            issue=error.get("msg", "something strange happened"),
+                            rejectedValue=predicament(error.get("input")),
+                        )
+                    )
+                error = ApiError(
+                    code=ErrorCode.VALIDATION_FAILED,
+                    message="Validation of some fields failed",
+                    traceId=str(uuid4()),
+                    timestamp=datetime.now(UTC),
+                    path=url_path,
+                    details={
+                        "fieldErrors": [item.model_dump(mode="json", by_alias=True) for item in field_errors]
+                    },
+                )
+                items.append(TransactionBatchResultItem(index=index, error=error, decision=None))
+                
+            except Exception:
+                has_errors = True
+                await self.uow.session.rollback()
+                error = ApiError(
+                    code=ErrorCode.INTERNAL_SERVER_ERROR,
+                    message="Internal server error",
+                    traceId=str(uuid4()),
+                    timestamp=datetime.now(UTC),
+                    path=url_path,
+                )
+                items.append(TransactionBatchResultItem(index=index, error=error, decision=None))
+
+        result = TransactionBatchResult(items=items)
+        
+        return has_errors, result

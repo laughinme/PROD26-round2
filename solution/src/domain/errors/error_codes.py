@@ -28,3 +28,9 @@ ERROR_CODES_BY_STATUS: dict[int, ErrorCode] = {
     500: ErrorCode.INTERNAL_SERVER_ERROR,
     501: ErrorCode.INTERNAL_SERVER_ERROR,
 }
+
+
+def obtain_code(status_code: int, specified_code: ErrorCode | None = None) -> ErrorCode:
+    if specified_code is not None: return specified_code
+    return ERROR_CODES_BY_STATUS.get(status_code, ErrorCode.INTERNAL_SERVER_ERROR)
+
