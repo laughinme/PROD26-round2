@@ -6,8 +6,6 @@ from domain.fraud_rules import DslParseError, DslError
 
 
 def validate_expression(dsl: str) -> tuple[str | None, list[DslError]]:
-    errors: list[DslError] = []
-    
     try:
         tree = parse_dsl(dsl)
     except DslParseError as e:
@@ -16,11 +14,12 @@ def validate_expression(dsl: str) -> tuple[str | None, list[DslError]]:
     try:
         ast = ToAbstractSyntaxTree().transform(tree)
     except Exception as e:
-        errors.append(DslParseError(f"Unexpected error: {e}", position=0, near=dsl).to_error())
-        return None, errors
+        return None, [DslParseError(f"Unexpected error: {e}", position=0, near=dsl).to_error()]
     
-    errors.extend([e.to_error() for e in validate_tree(ast)])
-    
+    errors = validate_tree(ast, dsl)
+    if errors:
+        return None, [err.to_error() for err in errors]
+
     normalized = normalize(ast)
     
-    return normalized, errors
+    return normalized, []

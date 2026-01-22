@@ -7,6 +7,8 @@ class Compare:
     field: str
     op: str
     value: Decimal | str
+    pos: int | None = None
+    end_pos: int | None = None
 
 @dataclass(frozen=True)
 class And:

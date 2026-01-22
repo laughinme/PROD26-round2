@@ -1,33 +1,62 @@
 from decimal import Decimal
-from .tree import Node, Compare, Not, And, Or
 
 from domain.fraud_rules import DslInvalidField, DslException, DslInvalidOperator
+from .tree import Node, Compare, Not, And, Or
 
-FIELDS = {"amount"}
-OPERATORS = {">", ">=", "<", "<=", "=", "!="}
+NUMERIC_FIELDS = {"amount", "user.age"}
+STRING_FIELDS = {"currency", "merchantId", "ipAddress", "deviceId", "user.region"}
+ALL_FIELDS = NUMERIC_FIELDS.union(STRING_FIELDS)
+OPS = {">", ">=", "<", "<=", "=", "!="}
+STRING_ONLY_OPS = {"=", "!="}
 
-LITERALS = {"number"}
 
-def validate_tree(tree: Node) -> list[DslException]:
+def define_near(source: str, pos: int | None, end_pos: int | None = None, span: int = 12) -> str:
+    if not source:
+        return ""
+    if pos is None:
+        pos = 0
+    if end_pos is not None and end_pos > pos:
+        return source[pos:end_pos]
+    start = max(0, pos - 5)
+    end = min(len(source), pos + span)
+    return source[start:end]
+
+
+def validate_tree(tree: Node, source: str) -> list[DslException]:
     errors: list[DslException] = []
 
     def forward(n: Node):
         if isinstance(n, Compare):
-            if n.field not in FIELDS:
-                errors.append(DslInvalidField(
-                    message=f"Unknown field: {n.field}",
-                    position=52,
-                    near='some position'
-                ))
+            pos = n.pos
+            near = define_near(source, n.pos, n.end_pos)
+            if n.field not in ALL_FIELDS:
+                errors.append(
+                    DslInvalidField(
+                        message=f"Unknown field: {n.field}",
+                        position=pos or 0,
+                        near=near,
+                    )
+                )
                 return
 
-            if n.op not in OPERATORS or isinstance(n.value, str):
-                errors.append(DslInvalidOperator(
-                    message="Invalid operator for amount field",
-                    position=52,
-                    near='some position'
-                ))
-
+            if n.field in NUMERIC_FIELDS:
+                if n.op not in OPS or isinstance(n.value, str):
+                    errors.append(
+                        DslInvalidOperator(
+                            message="Operator is not applicable to numeric field",
+                            position=pos or 0,
+                            near=near,
+                        )
+                    )
+            else:
+                if n.op not in STRING_ONLY_OPS or not isinstance(n.value, str):
+                    errors.append(
+                        DslInvalidOperator(
+                            message="Operator is not applicable to string field",
+                            position=pos or 0,
+                            near=near,
+                        )
+                    )
             return
         
         if isinstance(n, Not):

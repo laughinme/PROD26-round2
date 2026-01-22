@@ -3,12 +3,14 @@ from lark.exceptions import UnexpectedInput
 
 from domain.fraud_rules import DslParseError
 
+# Im not exactly sure about OR, AND & NOT here
+
 GRAMMAR = r"""
 ?start: expression
 
-?expression: term ("OR"i term)*
-?term: factor ("AND"i factor)*
-?factor: "NOT"i factor
+?expression: term (OR term)*
+?term: factor (AND factor)*
+?factor: NOT factor        -> not_factor
        | comparison
        | "(" expression ")"
 

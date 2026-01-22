@@ -1,5 +1,5 @@
 from decimal import Decimal
-from lark import Transformer, Token
+from lark import Transformer, Token, v_args
 
 from .tree import Compare, And, Or, Not
 
@@ -25,16 +25,27 @@ class ToAbstractSyntaxTree(Transformer):
         return ".".join(parts)
 
     # comparison = field operator value
-    def comparison(self, children: list[Token]):
+    @v_args(meta=True)
+    def comparison(self, meta, children: list[Token]):
         print('comparison', children)
         field, op, value = children
-        return Compare(field=str(field), op=str(op), value=value)
+        return Compare(
+            field=str(field),
+            op=str(op),
+            value=value,
+            pos=meta.start_pos,
+            end_pos=meta.end_pos,
+        )
 
     # I dont know what to do with NOT actually
 
     # factor: "NOT"i factor | comparison | "(" expression ")"
-    def factor(self, children: list[Token]):
-        return children[0]
+    def not_factor(self, children: list[Token]):
+        if len(children) == 2 and isinstance(children[0], Token):
+            expr = children[1]
+        else:
+            expr = children[0]
+        return Not(expr=expr)
 
     def term(self, children: list[Token]):
         # Added to prevent raw AND tokens
