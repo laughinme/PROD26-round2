@@ -22,9 +22,9 @@ field: CNAME ("." CNAME)*
       | STRING           -> string
 
 // keywords: case-insensitive
-AND: /(?i)AND/
-OR:  /(?i)OR/
-NOT: /(?i)NOT/
+AND: /(?i:AND)/
+OR:  /(?i:OR)/
+NOT: /(?i:NOT)/
 
 // operators
 OP: ">=" | "<=" | "!=" | ">" | "<" | "="
@@ -59,7 +59,7 @@ def parse_dsl(source: str) -> Tree:
 
 if __name__ == "__main__":
     # source = "amount > 10000 AND currency = 'RUB'"
-    source = "(amount > 10)"
+    source = "((amount = 5) and user.region   = '123')  OR (amount = 10)"
 
     # tree = dsl_parser.parse("amount > 10000 AND currency = 'RUB'")
     # print(tree.pretty())
