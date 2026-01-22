@@ -104,6 +104,8 @@ class TransactionService:
         )
 
         await self.transaction_repo.add(transaction)
+        await self.uow.commit()
+        await self.uow.session.refresh(transaction)
 
         return TransactionDecision(
             transaction=TransactionModel.model_validate(transaction),
@@ -174,8 +176,11 @@ class TransactionService:
         has_errors = False
 
         for index, item in enumerate(payload.items):
+            item_data = dict(item)
+            if user.role == UserRole.USER:
+                item_data["userId"] = user.id
             try:
-                item_payload = TransactionCreateRequest.model_validate(item)
+                item_payload = TransactionCreateRequest.model_validate(item_data)
                 decision = await self.create_transaction(item_payload, user)
                 
                 items.append(
@@ -194,7 +199,7 @@ class TransactionService:
                     traceId=str(uuid4()),
                     timestamp=datetime.now(UTC),
                     path=url_path,
-                    details=exc.details,
+                    details=predicament(exc.details) if exc.details is not None else None,
                 )
                 
                 items.append(TransactionBatchResultItem(index=index, error=error, decision=None))
@@ -227,6 +232,7 @@ class TransactionService:
                 
             except Exception:
                 has_errors = True
+                # To enable rollback, we need a commit to happen in create_transaction
                 await self.uow.session.rollback()
                 error = ApiError(
                     code=ErrorCode.INTERNAL_SERVER_ERROR,
