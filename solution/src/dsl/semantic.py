@@ -1,5 +1,5 @@
 from decimal import Decimal
-from .tree import Node, Compare
+from .tree import Node, Compare, Not, And, Or
 
 from domain.fraud_rules import DslInvalidField, DslException, DslInvalidOperator
 
@@ -29,14 +29,15 @@ def validate_tree(tree: Node) -> list[DslException]:
                 ))
 
             return
-        else:
-            errors.append(DslInvalidField(
-                    message=f"Unknown node type: {str(n)}",
-                    position=52,
-                    near='some position'
-                ))
+        
+        if isinstance(n, Not):
+            forward(n.expr)
             return
-
+        
+        if isinstance(n, And) or isinstance(n, Or):
+            for item in n.items:
+                forward(item)
+            return
 
     forward(tree)
     return errors
