@@ -3,7 +3,7 @@ from decimal import Decimal
 from .tree import Node, Compare, And, Or, Not
 
 
-def _format_value(value: Decimal | str) -> str:
+def escape(value: Decimal | str) -> str:
     if isinstance(value, str):
         escaped = value.replace("'", "\\'")
         return f"'{escaped}'"
@@ -11,12 +11,23 @@ def _format_value(value: Decimal | str) -> str:
 
 
 def normalize(node: Node) -> str:
+    
+    # Main sequence: Compare > NOT > AND > OR
+    # OH DIS ACTUALLY WORKS!!
+    
+    priorities = {
+        Compare: 1,
+        Not: 2,
+        And: 3,
+        Or: 4,
+    }
+    
     if isinstance(node, Compare):
-        return f"{node.field} {node.op} {_format_value(node.value)}"
+        return f"{node.field} {node.op} {escape(node.value)}"
 
     if isinstance(node, Not):
         expr = normalize(node.expr)
-        if isinstance(node.expr, Compare):
+        if priorities[type(node.expr)] < priorities[type(node)]:
             return f"NOT {expr}"
         return f"NOT ({expr})"
 
@@ -24,20 +35,20 @@ def normalize(node: Node) -> str:
         parts = []
         for item in node.items:
             text = normalize(item)
-            if isinstance(item, Or):
-                parts.append(f"({text})")
-            else:
+            if priorities[type(item)] < priorities[type(node)]:
                 parts.append(text)
+            else:
+                parts.append(f"({text})")
         return " AND ".join(parts)
 
     if isinstance(node, Or):
         parts = []
         for item in node.items:
             text = normalize(item)
-            if isinstance(item, And):
-                parts.append(f"({text})")
-            else:
+            if priorities[type(item)] < priorities[type(node)]:
                 parts.append(text)
+            else:
+                parts.append(f"({text})")
         return " OR ".join(parts)
 
     return ""
