@@ -59,10 +59,6 @@ try:
     print(ast)
     
     
-    
-    
-    
-    
 except UnexpectedInput as e:
     pos = int(e.pos_in_stream)
     near = source[pos:pos+12].strip()
