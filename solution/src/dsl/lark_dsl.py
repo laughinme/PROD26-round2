@@ -44,13 +44,25 @@ dsl_parser = Lark(
     propagate_positions=True,
 )
 
-source = "amount > 10000 AND currency = 'RUB'"
+# source = "amount > 10000 AND currency = 'RUB'"
+source = "NOT (amount > 10 OR currency = 'USD')"
+
 # tree = dsl_parser.parse("amount > 10000 AND currency = 'RUB'")
 # print(tree.pretty())
 
 try:
     tree = dsl_parser.parse(source)
     print(tree.pretty())
+    
+    from .transform import ToAst
+    ast = ToAst().transform(tree)
+    print(ast)
+    
+    
+    
+    
+    
+    
 except UnexpectedInput as e:
     pos = int(e.pos_in_stream)
     near = source[pos:pos+12].strip()
@@ -59,4 +71,4 @@ except UnexpectedInput as e:
     print(e.get_context(source))
     print(e)
     
-    # raise DslParseError(f"Unexpected input: {near}", position=pos, near=e.get_context(source))
+    raise DslParseError(f"Unexpected input: {near}", position=pos, near=e.get_context(source))
