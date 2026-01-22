@@ -10,9 +10,10 @@ from domain.errors import (
     AppError,
     ErrorCode,
     UNKNOWN_ERROR_MESSAGE,
-    ERROR_CODES_BY_STATUS,
     FieldError,
     ValidationError,
+    obtain_code,
+    predicament,
 )
 
 
@@ -21,11 +22,6 @@ def get_trace_id(request: Request) -> str:
     
     trace_id = str(uuid4())
     return trace_id
-
-
-def obtain_code(status_code: int, specified_code: ErrorCode | None = None) -> ErrorCode:
-    if specified_code is not None: return specified_code
-    return ERROR_CODES_BY_STATUS.get(status_code, ErrorCode.INTERNAL_SERVER_ERROR)
 
 
 def setup_error_handlers(app: FastAPI):
@@ -49,22 +45,22 @@ def setup_error_handlers(app: FastAPI):
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(request: Request, exc: RequestValidationError):
-        # for error in exc.errors():
-        #     error_type = error.get("type", "")
-        #     message = error.get("msg", "")
-        #     if error_type in {"json_invalid", "value_error.jsondecode"} or "JSON decode" in message:
-        #         payload = ApiError(
-        #             code=ErrorCode.BAD_REQUEST,
-        #             message="Invalid JSON",
-        #             traceId=str(uuid4()),
-        #             timestamp=datetime.now(UTC),
-        #             path=request.url.path,
-        #             details={"hint": "Check for commas and quotes"},
-        #         )
-        #         return JSONResponse(
-        #             content=payload.model_dump(mode="json", by_alias=True, exclude_none=True),
-        #             status_code=400,
-        #         )
+        for error in exc.errors():
+            error_type = error.get("type", "")
+            message = error.get("msg", "")
+            if error_type in {"json_invalid", "value_error.jsondecode"} or "JSON decode" in message:
+                payload = ApiError(
+                    code=ErrorCode.BAD_REQUEST,
+                    message="Invalid JSON",
+                    traceId=str(uuid4()),
+                    timestamp=datetime.now(UTC),
+                    path=request.url.path,
+                    details={"hint": "Check for commas and quotes"},
+                )
+                return JSONResponse(
+                    content=payload.model_dump(mode="json", by_alias=True, exclude_none=True),
+                    status_code=400,
+                )
 
         field_errors: list[FieldError] = []
 
