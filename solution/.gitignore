@@ -186,6 +186,7 @@ secrets/
 test.py
 openapi.yml
 docker-compose.yaml
+src/dsl/parser.py
 
 # Allow tracked frontend shared utilities
 !frontend/src/shared/lib/

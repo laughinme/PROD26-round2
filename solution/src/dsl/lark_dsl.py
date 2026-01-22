@@ -1,4 +1,4 @@
-from lark import Lark
+from lark import Lark, Tree
 from lark.exceptions import UnexpectedInput
 
 from domain.fraud_rules import DslParseError
@@ -44,27 +44,42 @@ dsl_parser = Lark(
     propagate_positions=True,
 )
 
-# source = "amount > 10000 AND currency = 'RUB'"
-source = "NOT (amount > 10 OR currency = 'USD')"
+def parse_dsl(source: str) -> Tree:
+    try:
+        return dsl_parser.parse(source)
+    except UnexpectedInput as e:
+        pos = int(e.pos_in_stream)
+        near = source[pos:pos+12].strip()
+        raise DslParseError(f"Unexpected input: {near}", position=pos, near=e.get_context(source))
+    except Exception as e:
+        raise DslParseError(f"Unexpected error: {e}", position=0, near=source)
 
-# tree = dsl_parser.parse("amount > 10000 AND currency = 'RUB'")
-# print(tree.pretty())
 
-try:
-    tree = dsl_parser.parse(source)
-    print(tree.pretty())
-    
-    from .transform import ToAst
-    ast = ToAst().transform(tree)
-    print(ast)
-    
-    
-except UnexpectedInput as e:
-    pos = int(e.pos_in_stream)
-    near = source[pos:pos+12].strip()
-    
-    print(pos, near)
-    print(e.get_context(source))
-    print(e)
-    
-    raise DslParseError(f"Unexpected input: {near}", position=pos, near=e.get_context(source))
+if __name__ == "__main__":
+    # source = "amount > 10000 AND currency = 'RUB'"
+    source = "(amount > 10)"
+
+    # tree = dsl_parser.parse("amount > 10000 AND currency = 'RUB'")
+    # print(tree.pretty())
+
+    try:
+        tree = dsl_parser.parse(source)
+        print(tree.pretty())
+        
+        from .transform import ToAbstractSyntaxTree
+        ast = ToAbstractSyntaxTree().transform(tree)
+        print(ast)
+        
+        from .normalize import normalize
+        normalized = normalize(ast)
+        print(normalized)
+        
+    except UnexpectedInput as e:
+        pos = int(e.pos_in_stream)
+        near = source[pos:pos+12].strip()
+        
+        print(pos, near)
+        print(e.get_context(source))
+        print(e)
+        
+        raise DslParseError(f"Unexpected input: {near}", position=pos, near=e.get_context(source))

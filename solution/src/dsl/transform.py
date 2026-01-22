@@ -3,7 +3,7 @@ from lark import Transformer, Token
 
 from .tree import Compare, And, Or, Not
 
-class ToAst(Transformer):
+class ToAbstractSyntaxTree(Transformer):
     
     # So basically we just convert the token to any type we need
     

@@ -1,1 +1,1 @@
-from .parser import validate_expression
+from .main import validate_expression

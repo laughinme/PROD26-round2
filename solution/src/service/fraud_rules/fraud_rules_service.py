@@ -58,20 +58,21 @@ class FraudRulesService:
         return rule
 
     async def validate_dsl(self, payload: DslValidateRequest) -> DslValidateResponse:
-        try:
-            print(payload.dsl_expression)
-            normalized = validate_expression(payload.dsl_expression)
-            return DslValidateResponse(
-                isValid=True,
-                normalizedExpression=normalized,
-                errors=[],
-            )
-        except DslException as exc:
+        print(payload.dsl_expression)
+        normalized, errors = validate_expression(payload.dsl_expression)
+
+        errored = len(errors) > 0
+        if errored:
             return DslValidateResponse(
                 isValid=False,
                 normalizedExpression=None,
-                errors=[exc.to_error()],
+                errors=errors,
             )
+        return DslValidateResponse(
+            isValid=True,
+            normalizedExpression=normalized,
+            errors=[],
+        )
     
     async def deactivate_fraud_rule(self, id: UUID) -> FraudRule | None:
         rule = await self.fraud_rules_repo.get_by_id(id)
