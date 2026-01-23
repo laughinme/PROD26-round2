@@ -137,7 +137,7 @@ class TransactionService:
             raise AppError("from must be less than to", status_code=422)
         
         if from_ and to and (to - from_) > timedelta(days=90):
-            raise AppError("from and to must be less than 90 days apart", status_code=422)
+            raise AppError("it has to be less than 90 days between from and to", status_code=422)
         
         if actor.role == UserRole.USER:
             user_id = actor.id

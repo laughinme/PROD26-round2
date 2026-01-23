@@ -1,5 +1,3 @@
-from typing import Any
-
 from pydantic import BaseModel, Field, SkipValidation, field_validator
 
 from domain.errors import ApiError
