@@ -46,6 +46,8 @@ class TransactionService:
     ) -> TransactionDecision:
         target_user = actor
         if actor.role == UserRole.USER:
+            if payload.user_id != actor.id:
+                raise AppError("You can only create transactions for yourself", status_code=403)
             target_user = actor
         else:
             target_user = await self.user_repo.get_by_id(payload.user_id)
