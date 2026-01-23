@@ -3,7 +3,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator, field_serializer
+from pydantic import BaseModel, ConfigDict, Field, model_validator, field_serializer, field_validator
 
 from domain.common import CreatedAtModel
 from domain.transactions.enums import TransactionChannel, TransactionStatus
@@ -28,12 +28,12 @@ class TransactionModel(CreatedAtModel):
     is_fraud: bool = Field(..., alias="isFraud")
     metadata_: dict | None = Field(None, serialization_alias="metadata")
 
-    @field_serializer("amount")
-    def serialize_amount(self, value: Decimal) -> int | float:
-        normalized = value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        if normalized == normalized.to_integral_value():
-            return int(normalized)
-        return float(normalized)
+    # @field_serializer("amount")
+    # def serialize_amount(self, value: Decimal) -> int | float:
+    #     normalized = value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    #     if normalized == normalized.to_integral_value():
+    #         return int(normalized)
+    #     return float(normalized)
 
 
 class TransactionCreateRequest(BaseModel):
@@ -50,6 +50,15 @@ class TransactionCreateRequest(BaseModel):
     channel: TransactionChannel | None = Field(None)
     location: TransactionLocationModel | None = Field(None)
     metadata: dict[str, Any] | None = Field(None)
+
+    @field_validator("amount", mode="before")
+    @classmethod
+    def round_amount(cls, value):
+        try:
+            decimal_value = Decimal(str(value))
+        except Exception:
+            return value
+        return decimal_value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
     @model_validator(mode="after")
     def timestamp_evaluation(self):
