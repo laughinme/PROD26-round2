@@ -2,7 +2,12 @@ from domain.fraud_rules import DslInvalidField, DslException, DslInvalidOperator
 from .tree import Node, Compare, Not, And, Or
 
 
-def define_near(source: str, pos: int | None, end_pos: int | None = None, span: int = 12) -> str:
+def define_near(
+    source: str,
+    pos: int | None,
+    end_pos: int | None = None,
+    span: int = 12,
+) -> str:
     if not source:
         return ""
     if pos is None:
@@ -42,7 +47,7 @@ def validate_tree(tree: Node, source: str) -> list[DslException]:
                 if node.op not in operators or isinstance(node.value, str):
                     errors.append(
                         DslInvalidOperator(
-                            message="Operator is not applicable to numeric field",
+                            message="Operator cant be used with number field",
                             position=node.pos or 0,
                             near=near,
                         )
@@ -51,7 +56,7 @@ def validate_tree(tree: Node, source: str) -> list[DslException]:
                 if node.op not in string_ops or not isinstance(node.value, str):
                     errors.append(
                         DslInvalidOperator(
-                            message="Operator is not applicable to string field",
+                            message="Operator cant be used with string field",
                             position=node.pos or 0,
                             near=near,
                         )

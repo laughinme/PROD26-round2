@@ -1,0 +1,65 @@
+from decimal import Decimal
+
+from domain.transactions import EvaluateContext
+from .tree import Node, Compare, And, Or, Not
+
+operators = {
+    '>': lambda left, rihgt: left > rihgt,
+    '>=': lambda left, rihgt: left >= rihgt,
+    '<': lambda left, rihgt: left < rihgt,
+    '<=': lambda left, rihgt: left <= rihgt,
+    '=': lambda left, rihgt: left == rihgt,
+    '!=': lambda left, rihgt: left != rihgt,
+}
+
+def evaluate_dsl(tree: Node, data: EvaluateContext) -> bool:
+    if isinstance(tree, Compare):
+        if tree.field.startswith('user.'):
+            left = getattr(data.user, tree.field.split('.', 1)[1])
+        else:
+            left = getattr(data.transaction, tree.field)
+        
+        if tree.field.startswith('user.') and left is None:
+            return False
+        
+        operator = tree.op
+        right = tree.value
+
+        # Decimal type for integers is guaranteed thanks to transformer
+        if isinstance(right, Decimal):
+            if left is None:
+                return False
+            try:
+                left = Decimal(str(left))
+            except Exception:
+                return False
+            
+            func = operators.get(operator)
+            if func is None:
+                return False
+            return func(left, right)
+        
+
+        if left is None:
+            return False
+        left = str(left)
+        func = operators.get(operator)
+        if func is None:
+            return False
+        return func(left, right)
+        
+    if isinstance(tree, Not):
+        return not evaluate_dsl(tree.expr, data)
+    if isinstance(tree, And):
+        for x in tree.items:
+            if not evaluate_dsl(x, data):
+                return False
+        return True
+    if isinstance(tree, Or):
+        for x in tree.items:
+            if evaluate_dsl(x, data):
+                return True
+        return False
+
+    else:
+        return False

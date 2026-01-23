@@ -20,10 +20,11 @@ from domain.transactions import (
     TransactionBatchCreateRequest,
     TransactionBatchResult,
     TransactionBatchResultItem,
+    EvaluateContext
 )
 from domain.users import UserRole
 from utils.rfctime import to_tz_aware
-
+from dsl import validate_expression, evaluate_expression
 
 class TransactionService:
     def __init__(
@@ -65,10 +66,15 @@ class TransactionService:
         matched_any = False
 
         for rule in rules:
-            matched = False
-            description = "Rule evaluation is not yet supported"
+            
+            matched = evaluate_expression(rule.dsl_expression, EvaluateContext(transaction=payload, user=target_user))
+            
             if matched:
                 matched_any = True
+                description = "Rule matched"
+            else:
+                description = "Rule did not match or its validation failed"
+                
             rule_results.append(
                 FraudRuleEvaluationResult(
                     ruleId=rule.id,
@@ -199,7 +205,7 @@ class TransactionService:
                     traceId=str(uuid4()),
                     timestamp=datetime.now(UTC),
                     path=url_path,
-                    details=predicament(exc.details) if exc.details is not None else None,
+                    details=exc.details,
                 )
                 
                 items.append(TransactionBatchResultItem(index=index, error=error, decision=None))

@@ -1,8 +1,11 @@
+from domain.fraud_rules import DslParseError, DslError
+from domain.transactions import EvaluateContext
+
 from .lark_dsl import parse_dsl
 from .transform import ToAbstractSyntaxTree
 from .normalize import normalize
 from .semantic import validate_tree
-from domain.fraud_rules import DslParseError, DslError
+from .eval import evaluate_dsl
 
 
 def validate_expression(dsl: str) -> tuple[str | None, list[DslError]]:
@@ -24,3 +27,17 @@ def validate_expression(dsl: str) -> tuple[str | None, list[DslError]]:
     normalized = normalize(ast)
     
     return normalized, []
+
+def evaluate_expression(dsl: str, ctx: EvaluateContext) -> bool:
+    try:
+        tree = parse_dsl(dsl)
+        transformer = ToAbstractSyntaxTree()
+        ast = transformer.transform(tree)
+        errors = validate_tree(ast, dsl)
+        if errors:
+            return False
+        
+        result = evaluate_dsl(ast, ctx)
+        return result
+    except Exception as e:
+        return False

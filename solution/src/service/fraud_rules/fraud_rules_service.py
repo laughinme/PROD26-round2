@@ -37,8 +37,7 @@ class FraudRulesService:
         return await self.fraud_rules_repo.list_all()
     
     async def create_fraud_rule(self, fraud_rule: FraudRuleCreate) -> FraudRule:
-        print(fraud_rule.dsl_expression)
-        
+        print(fraud_rule.dsl_expression, 'CREATION REQUEST')
         
         rule = FraudRule(
             name=fraud_rule.name,
