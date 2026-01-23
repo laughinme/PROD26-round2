@@ -67,3 +67,57 @@ class TransactionInterface:
             total = 0
 
         return list(transactions.all()), total
+
+    async def get_overview(
+        self,
+        from_: datetime,
+        to: datetime,
+        
+    ) -> tuple[int, float, int, int]:
+        stmt = (
+            select(
+                func.count(Transaction.id).label('volume'),
+                func.sum(Transaction.amount).label('gmv'),
+                func.count(Transaction.id).filter(Transaction.status == TransactionStatus.APPROVED).label('approved_count'),
+                func.count(Transaction.id).filter(Transaction.status == TransactionStatus.DECLINED).label('declined_count'),
+            )
+            .where(
+                Transaction.timestamp >= from_,
+                Transaction.timestamp < to,
+            )
+        )
+        result = await self.session.execute(stmt)
+        volume, gmv, approved_count, declined_count = result.first() or (0, 0, 0, 0)
+        
+        return volume, gmv, approved_count, declined_count
+
+    async def get_top_risk_merchants(
+        self,
+        from_: datetime,
+        to: datetime,
+    ):
+        decline_rate = func.count(Transaction.id).filter(Transaction.status == TransactionStatus.DECLINED) / func.count(Transaction.id)
+        
+        stmt = (
+            select(
+                Transaction.merchant_id,
+                Transaction.merchant_category_code,
+                func.count(Transaction.id).label('tx_count'),
+                func.sum(Transaction.amount).label('gmv'),
+                decline_rate.label('decline_rate'),
+            )
+            .where(
+                Transaction.timestamp >= from_,
+                Transaction.timestamp < to,
+                Transaction.merchant_id.isnot(None),
+            )
+            .group_by(Transaction.merchant_id, Transaction.merchant_category_code)
+            .order_by(
+                decline_rate.desc(),
+            )
+            .limit(10)
+        )
+        result = await self.session.execute(stmt)
+        merchants = result.mappings().all()
+        
+        return merchants

@@ -1,13 +1,12 @@
 from datetime import datetime
 from typing import Annotated
-from uuid import UUID
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, Query
 
-from core.security import auth_user, require
-from database.relational_db import User
-from domain.errors import AppError
+from core.security import require
+from domain.statistics import StatsOverview
 from domain.users import UserRole
+from service.statistics import StatisticsService, get_statistics_service
 
 
 router = APIRouter(
@@ -17,13 +16,15 @@ router = APIRouter(
 
 @router.get(
     path="/overview",
+    response_model=StatsOverview,
     description="Overview metrics.",
 )
 async def overview(
+    svc: Annotated[StatisticsService, Depends(get_statistics_service)],
     from_: Annotated[datetime | None, Query(..., alias="from")] = None,
     to: Annotated[datetime | None, Query(...)] = None,
 ):
-    pass
+    return await svc.get_overview(from_, to)
 
 
 @router.get(
@@ -50,4 +51,3 @@ async def rule_matches(
     top: Annotated[int | None, Query(...)] = None,
 ):
     pass
-
