@@ -28,12 +28,12 @@ class TransactionModel(CreatedAtModel):
     is_fraud: bool = Field(..., alias="isFraud")
     metadata_: dict | None = Field(None, serialization_alias="metadata")
 
-    # @field_serializer("amount")
-    # def serialize_amount(self, value: Decimal) -> int | float:
-    #     normalized = value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    #     if normalized == normalized.to_integral_value():
-    #         return int(normalized)
-    #     return float(normalized)
+    @field_serializer("amount")
+    def serialize_amount(self, value: Decimal) -> int | float:
+        normalized = value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if normalized == normalized.to_integral_value():
+            return int(normalized)
+        return float(normalized)
 
 
 class TransactionCreateRequest(BaseModel):
@@ -51,14 +51,10 @@ class TransactionCreateRequest(BaseModel):
     location: TransactionLocationModel | None = Field(None)
     metadata: dict[str, Any] | None = Field(None)
 
-    @field_validator("amount", mode="before")
+    @field_validator("amount", mode="after")
     @classmethod
-    def round_amount(cls, value):
-        try:
-            decimal_value = Decimal(str(value))
-        except Exception:
-            return value
-        return decimal_value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    def round_amount(cls, value: Decimal) -> Decimal:
+        return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
     @model_validator(mode="after")
     def timestamp_evaluation(self):
