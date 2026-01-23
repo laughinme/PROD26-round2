@@ -28,7 +28,7 @@ def validate_expression(dsl: str) -> tuple[str | None, list[DslError]]:
     
     return normalized, []
 
-def evaluate_expression(dsl: str, ctx: EvaluateContext) -> bool:
+def evaluate_expression(dsl: str, data: EvaluateContext) -> bool:
     try:
         tree = parse_dsl(dsl)
         transformer = ToAbstractSyntaxTree()
@@ -37,7 +37,7 @@ def evaluate_expression(dsl: str, ctx: EvaluateContext) -> bool:
         if errors:
             return False
         
-        result = evaluate_dsl(ast, ctx)
+        result = evaluate_dsl(ast, data)
         return result
-    except Exception as e:
+    except Exception:
         return False

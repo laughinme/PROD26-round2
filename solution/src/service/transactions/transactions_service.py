@@ -24,7 +24,7 @@ from domain.transactions import (
 )
 from domain.users import UserRole
 from utils.rfctime import to_tz_aware
-from dsl import validate_expression, evaluate_expression
+from dsl import evaluate_expression
 
 class TransactionService:
     def __init__(
@@ -67,7 +67,7 @@ class TransactionService:
 
         for rule in rules:
             
-            matched = evaluate_expression(rule.dsl_expression, EvaluateContext(transaction=payload, user=target_user))
+            matched = evaluate_expression(rule.dsl_expression, EvaluateContext(transaction=payload.model_dump(by_alias=True), user=target_user))
             
             if matched:
                 matched_any = True

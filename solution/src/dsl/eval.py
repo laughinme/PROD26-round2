@@ -12,13 +12,14 @@ operators = {
     '!=': lambda left, right: left != right,
 }
 
+
 def evaluate_dsl(tree: Node, data: EvaluateContext) -> bool:
     if isinstance(tree, Compare):
         if tree.field.startswith('user.'):
             left = getattr(data.user, tree.field.split('.', 1)[1], None)
         else:
-            print('TRANSACTION EVAL', data.transaction, tree.field, getattr(data.transaction, tree.field, None))
-            left = getattr(data.transaction, tree.field, None)
+            print('TRANSACTION EVAL', data.transaction, tree.field, data.transaction.get(tree.field, None))
+            left = data.transaction.get(tree.field, None)
         
         print('LEFT', left)
         
@@ -28,12 +29,13 @@ def evaluate_dsl(tree: Node, data: EvaluateContext) -> bool:
         operator = tree.op
         right = tree.value
 
-        # Decimal type for integers is guaranteed thanks to transformer
-        if isinstance(right, Decimal):
+        if isinstance(right, (Decimal, int, float)):
             if left is None:
                 return False
             try:
                 left = Decimal(str(left))
+                # In case of something is broken
+                right = Decimal(str(right))
             except Exception:
                 return False
             
