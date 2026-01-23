@@ -1,9 +1,9 @@
 from datetime import datetime, timedelta, UTC
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator, field_serializer
 
 from domain.common import CreatedAtModel
 from domain.transactions.enums import TransactionChannel, TransactionStatus
@@ -27,6 +27,13 @@ class TransactionModel(CreatedAtModel):
     location: TransactionLocationModel | None = Field(None)
     is_fraud: bool = Field(..., alias="isFraud")
     metadata_: dict | None = Field(None, serialization_alias="metadata")
+
+    @field_serializer("amount")
+    def serialize_amount(self, value: Decimal) -> int | float:
+        normalized = value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if normalized == normalized.to_integral_value():
+            return int(normalized)
+        return float(normalized)
 
 
 class TransactionCreateRequest(BaseModel):
