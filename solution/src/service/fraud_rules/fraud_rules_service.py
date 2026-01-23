@@ -46,7 +46,6 @@ class FraudRulesService:
             enabled=fraud_rule.enabled,
             priority=fraud_rule.priority,
         )
-        # await self.uow.session.refresh(rule)
         
         try:
             await self.fraud_rules_repo.add(rule)
@@ -79,6 +78,8 @@ class FraudRulesService:
             return None
         
         rule.enabled = False
+        await self.uow.commit()
+        
         return rule
 
     async def update_fraud_rule(self, id: UUID, fraud_rule: FraudRuleUpdate) -> FraudRule | None:
@@ -94,6 +95,7 @@ class FraudRulesService:
         
         try:
             await self.uow.flush()
+            await self.uow.commit()
         except IntegrityError:
             raise RuleNameAlreadyExists()
         

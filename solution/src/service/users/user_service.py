@@ -84,7 +84,7 @@ class UserService:
 
         try:
             await self.user_repo.add(user)
-            await self.uow.session.flush()
+            await self.uow.flush()
             await self.uow.commit()
         except IntegrityError:
             raise AlreadyExists()
