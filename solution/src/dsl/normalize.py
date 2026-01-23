@@ -32,8 +32,18 @@ def normalize(node: Node) -> str:
         return f"NOT ({expr})"
 
     if isinstance(node, And):
+        def remove_parents_and(values: tuple[Node, ...]) -> list[Node]:
+            slurped = []
+            for value in values:
+                if isinstance(value, And):
+                    slurped.extend(remove_parents_and(value.items))
+                else:
+                    slurped.append(value)
+            return slurped
+
+        items = remove_parents_and(node.items)
         parts = []
-        for item in node.items:
+        for item in items:
             text = normalize(item)
             if priorities[type(item)] < priorities[type(node)]:
                 parts.append(text)
@@ -42,8 +52,18 @@ def normalize(node: Node) -> str:
         return " AND ".join(parts)
 
     if isinstance(node, Or):
+        def remove_parents_or(values: tuple[Node, ...]) -> list[Node]:
+            slurped = []
+            for value in values:
+                if isinstance(value, Or):
+                    slurped.extend(remove_parents_or(value.items))
+                else:
+                    slurped.append(value)
+            return slurped
+
+        items = remove_parents_or(node.items)
         parts = []
-        for item in node.items:
+        for item in items:
             text = normalize(item)
             if priorities[type(item)] < priorities[type(node)]:
                 parts.append(text)
