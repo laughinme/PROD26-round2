@@ -9,7 +9,8 @@ class ToAbstractSyntaxTree(Transformer):
     
     def number(self, children: list[Token]):
         raw = str(children[0])
-        return Decimal(raw)
+        normalized = raw.replace(" ", "")
+        return Decimal(normalized)
 
     def string(self, children: list[Token]):
         tok = children[0]

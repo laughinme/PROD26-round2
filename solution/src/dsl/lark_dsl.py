@@ -32,10 +32,9 @@ NOT: /(?i:NOT)/
 OP: ">=" | "<=" | "!=" | ">" | "<" | "="
 
 // literals
-NUMBER: DIGIT+ ("." DIGIT+)?
+NUMBER: /[0-9]+(?:[ ]+[0-9]+)*(?:\.[0-9]+)?/
 STRING: "'" /[^']*/ "'"
 
-%import common.DIGIT
 %import common.CNAME
 %import common.WS
 %ignore WS
