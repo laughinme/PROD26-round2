@@ -7,3 +7,6 @@ class MerchantRiskRow(BaseModel):
     tx_count: int = Field(..., ge=0, alias="txCount")
     gmv: float = Field(..., ge=0)
     decline_rate: float = Field(..., ge=0, le=1, alias="declineRate")
+
+class MerchantRiskStats(BaseModel):
+    items: list[MerchantRiskRow] = Field(...)

@@ -21,8 +21,8 @@ router = APIRouter(
 )
 async def overview(
     svc: Annotated[StatisticsService, Depends(get_statistics_service)],
-    from_: Annotated[datetime | None, Query(..., alias="from")] = None,
-    to: Annotated[datetime | None, Query(...)] = None,
+    from_: datetime | None = Query(None, alias="from"),
+    to: datetime | None = Query(None),
 ):
     return await svc.get_overview(from_, to)
 

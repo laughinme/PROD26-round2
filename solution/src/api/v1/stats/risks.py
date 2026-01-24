@@ -8,6 +8,8 @@ from core.security import auth_user, require
 from database.relational_db import User
 from domain.errors import AppError
 from domain.users import UserRole
+from domain.statistics import MerchantRiskStats
+from service.statistics import StatisticsService, get_statistics_service
 
 
 router = APIRouter()
@@ -17,14 +19,17 @@ router = APIRouter()
     path="/merchants/risk",
     dependencies=[Depends(require(UserRole.ADMIN))],
     description="Merchant risk stats.",
+    response_model=MerchantRiskStats,
 )
 async def merchants_risk(
-    from_: Annotated[datetime | None, Query(..., alias="from")] = None,
-    to: Annotated[datetime | None, Query(...)] = None,
-    merchant_category_code: Annotated[str | None, Query(..., alias="merchantCategoryCode")] = None,
-    top: Annotated[int | None, Query(...)] = None,
+    svc: Annotated[StatisticsService, Depends(get_statistics_service)],
+    from_: datetime | None = Query(None, alias="from"),
+    to: datetime | None = Query(None),
+    merchant_category_code: str | None = Query(None, alias="merchantCategoryCode"),
+    top: int = Query(50, ge=1, le=200),
 ):
-    pass
+    merchants = await svc.get_merchants_risk(from_, to, merchant_category_code, top)
+    return MerchantRiskStats(items=merchants)
 
 
 @router.get(

@@ -95,6 +95,8 @@ class TransactionInterface:
         self,
         from_: datetime,
         to: datetime,
+        limit: int,
+        merchant_category_code: str | None = None,
     ):
         decline_rate = func.count(Transaction.id).filter(Transaction.status == TransactionStatus.DECLINED) / func.count(Transaction.id)
         
@@ -115,8 +117,12 @@ class TransactionInterface:
             .order_by(
                 decline_rate.desc(),
             )
-            .limit(10)
+            .limit(limit)
         )
+        
+        if merchant_category_code is not None:
+            stmt = stmt.where(Transaction.merchant_category_code == merchant_category_code)
+        
         result = await self.session.execute(stmt)
         merchants = result.mappings().all()
         

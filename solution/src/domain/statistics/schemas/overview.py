@@ -5,7 +5,7 @@ from .merchant import MerchantRiskRow
 
 
 class StatsOverview(BaseModel):
-    from_: datetime = Field(..., alias="from")
+    from_: datetime = Field(..., alias="from", validation_alias="from_")
     to: datetime = Field(...)
     volume: int = Field(..., ge=0)
     gmv: float = Field(..., ge=0)
