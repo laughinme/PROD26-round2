@@ -7,6 +7,7 @@ def get_v1_router() -> APIRouter:
     from .users import get_users_router
     from .fraud_rules import get_fraud_rules_router
     from .transactions import get_transactions_router
+    from .stats import get_stats_router
     
     router = APIRouter(prefix='/v1')
 
@@ -15,5 +16,6 @@ def get_v1_router() -> APIRouter:
     router.include_router(get_users_router())
     router.include_router(get_fraud_rules_router())
     router.include_router(get_transactions_router())
+    router.include_router(get_stats_router())
     
     return router
