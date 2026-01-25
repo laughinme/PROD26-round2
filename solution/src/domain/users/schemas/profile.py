@@ -55,7 +55,7 @@ class UserUpdateRequest(BaseModel):
     age: int | None = Field(..., ge=18, le=120)
     marital_status: MaritalStatus | None = Field(..., alias="maritalStatus")
     role: UserRole = Field(UserRole.USER, description="Only ADMIN can change role")
-    is_active: bool = Field(True, description="Only ADMIN can change is_active")
+    is_active: bool = Field(True, description="Only ADMIN can change is_active", alias="isActive")
 
 
 class UserPatch(UserUpdateRequest):

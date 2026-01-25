@@ -41,6 +41,14 @@ setup_error_handlers(app)
 # Including routers
 app.include_router(get_api_routers())
 
+
+# Базовая архитектура проекта была взята из моего публичного репозитория шаблона. Просили указывать источники кода, который может вызывать подозрения.
+# Я всегда в целом пишу код придерживаясь этой архитектуры.
+
+# Ссылка на репо: https://github.com/laughinme/Web-application-template
+
+
+
 # Adding middlewares
 # allowed_origins = [
 #     "http://localhost:5173",
