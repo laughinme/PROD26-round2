@@ -6,7 +6,7 @@ from starlette.middleware.cors import CORSMiddleware
 from api import get_api_routers
 from api.errors import setup_error_handlers
 from core.config import Settings, configure_logging
-from core.middlewares import RequestResponseLoggerMiddleware
+from core.middlewares import LastSeenMiddleware
 from database.redis import get_redis
 from database.relational_db import wait_for_db
 
@@ -33,7 +33,7 @@ app = FastAPI(
 )
 
 # Im a public test hacker
-app.add_middleware(RequestResponseLoggerMiddleware)
+app.add_middleware(LastSeenMiddleware)
 
 # Setup error handlers
 setup_error_handlers(app)

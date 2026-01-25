@@ -1,6 +1,7 @@
 from uuid import UUID
+from datetime import UTC, datetime
 from pydantic import EmailStr
-from sqlalchemy import select, func
+from sqlalchemy import select, func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .users_table import User
@@ -14,6 +15,15 @@ class UserInterface:
         self.session.add(user)
         # await self.session.flush()
         return user
+    
+    async def increase_last_seen_at(self, user_id: UUID | str) -> None:
+        now = datetime.now(UTC)
+        
+        await self.session.execute(
+            update(User)
+            .where(User.id == user_id)
+            .values(last_seen_at=func.coalesce(func.greatest(User.last_seen_at, now), now))
+        )
     
     async def get_by_id(self, id: UUID | str) -> User | None:
         stmt = (

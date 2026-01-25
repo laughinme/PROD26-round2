@@ -1,11 +1,9 @@
-import json
-from typing import Annotated, Literal
+from typing import Annotated
 
-import jwt
 from fastapi import Depends, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from database.redis import CacheRepo, get_redis
+# from database.redis import CacheRepo, get_redis
 from database.relational_db import User
 from service.auth import TokenService, get_token_service
 from service.users import UserService, get_user_service
@@ -13,17 +11,23 @@ from domain.users import UserRole
 from domain.errors import AppError
 
 security = HTTPBearer(
-    description="Access token must be passed as Bearer to authorize request"
+    description="Access token must be passed as Bearer to authorize request",
+    auto_error=False,
 )
 
 
 async def parse_token(
-    creds: Annotated[HTTPAuthorizationCredentials, Depends(security)],
+    creds: Annotated[HTTPAuthorizationCredentials | None, Depends(security)],
     token_svc: Annotated[TokenService, Depends(get_token_service)],
+    request: Request,
 ) -> dict[str, int | str]:
+    if creds is None or not creds.credentials:
+        raise AppError("Not authenticated", status_code=status.HTTP_401_UNAUTHORIZED)
     payload = await token_svc.verify_access(creds.credentials)
     if payload is None:
         raise AppError("Bad access token passed", status_code=status.HTTP_401_UNAUTHORIZED)
+
+    request.state.user_id = str(payload.get("sub"))
     
     return payload
 

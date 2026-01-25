@@ -1,1 +1,1 @@
-from .request_response_logger import RequestResponseLoggerMiddleware
+from .last_seen import LastSeenMiddleware
