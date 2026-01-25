@@ -170,10 +170,16 @@ class TransactionInterface:
     async def get_risk_profile(self, user_id: UUID):
         city = Transaction.location['city'].astext
 
-        declined = cast(func.count(Transaction.id).filter(Transaction.status == TransactionStatus.DECLINED), Float)
-        decline_rate = func.coalesce(declined / func.nullif(cast(func.count(Transaction.id), Float), 0), 0.0)
         period = datetime.now(UTC) - timedelta(hours=24)
         days_30 = datetime.now(UTC) - timedelta(days=30)
+
+        declined = cast(func.count(Transaction.id).filter(
+            Transaction.timestamp >= days_30,
+            Transaction.status == TransactionStatus.DECLINED,
+        ), Float)
+        total = cast(func.count(Transaction.id).filter(Transaction.timestamp >= days_30), Float)
+        
+        decline_rate = func.coalesce(declined / func.nullif(total, 0), 0.0)
         
         stmt = (
             select(
@@ -182,8 +188,8 @@ class TransactionInterface:
                 func.count(func.distinct(Transaction.device_id)).filter(Transaction.timestamp >= period).label('distinct_devices_24h'),
                 func.count(func.distinct(Transaction.ip_address)).filter(Transaction.timestamp >= period).label('distinct_ips_24h'),
                 func.count(func.distinct(city)).filter(Transaction.timestamp >= period).label('distinct_cities_24h'),
-                decline_rate.filter(Transaction.timestamp >= days_30).label('decline_rate_30d'),
-                func.max(Transaction.timestamp).label('last_seen_at'),
+                decline_rate.label('decline_rate_30d'),
+                func.max(Transaction.created_at).label('last_seen_at'),
             )
             .where(Transaction.user_id == user_id,)
         )

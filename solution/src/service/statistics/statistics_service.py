@@ -108,8 +108,11 @@ class StatisticsService:
 
         if group == GroupBy.HOUR:
             from_, to = normalize_dates(from_, to, gap=7, days_maximum=7)
-        elif group == GroupBy.WEEK:
-            from_, to = normalize_dates(from_, to, gap=7, days_maximum=365)
+            
+        # At least support told me that "Верь в 90 дней"
+        # elif group == GroupBy.WEEK:
+        #     from_, to = normalize_dates(from_, to, gap=7, days_maximum=365)
+        
         else:
             from_, to = normalize_dates(from_, to, gap=7, days_maximum=90)
 
