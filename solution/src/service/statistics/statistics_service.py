@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 from zoneinfo import ZoneInfo
 
@@ -26,18 +26,14 @@ class StatisticsService:
         self.transaction_repo = transaction_repo
     
     @staticmethod
-    def round_amount(value: Decimal | int | float | None) -> int | float:
-        if value is None:
-            return 0
+    def round_amount(value: Decimal | float) -> int | float:
         normalized = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         if normalized == normalized.to_integral_value():
             return int(normalized)
         return float(normalized)
     
     @staticmethod
-    def round_rate(value: Decimal | int | float | None) -> float:
-        if value is None:
-            return 0.0
+    def round_rate(value: int | float) -> float:
         normalized = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         return float(normalized)
 
@@ -65,9 +61,9 @@ class StatisticsService:
                 MerchantRiskRow(
                     merchantId=row["merchant_id"],
                     merchantCategoryCode=row.get("merchant_category_code"),
-                    txCount=row.get("tx_count") or 0,
-                    gmv=self.round_amount(row.get("gmv")),
-                    declineRate=self.round_rate(row.get("decline_rate")),
+                    txCount=row["tx_count"],
+                    gmv=self.round_amount(row["gmv"]),
+                    declineRate=self.round_rate(row["decline_rate"]),
                 )
                 for row in top_risk_merchants
             ],
@@ -88,9 +84,9 @@ class StatisticsService:
             MerchantRiskRow(
                 merchantId=row["merchant_id"],
                 merchantCategoryCode=row.get("merchant_category_code"),
-                txCount=row.get("tx_count") or 0,
-                gmv=self.round_amount(row.get("gmv")),
-                declineRate=self.round_rate(row.get("decline_rate")),
+                txCount=row["tx_count"],
+                gmv=self.round_amount(row["gmv"]),
+                declineRate=self.round_rate(row["decline_rate"]),
             )
             for row in top_risk_merchants
         ]
@@ -112,6 +108,8 @@ class StatisticsService:
 
         if group == GroupBy.HOUR:
             from_, to = normalize_dates(from_, to, gap=7, days_maximum=7)
+        elif group == GroupBy.WEEK:
+            from_, to = normalize_dates(from_, to, gap=7, days_maximum=365)
         else:
             from_, to = normalize_dates(from_, to, gap=7, days_maximum=90)
 
@@ -120,9 +118,9 @@ class StatisticsService:
         points = []
         for row in rows:
             data = dict(row)
-            data["gmv"] = self.round_amount(row.get("gmv"))
-            data["approval_rate"] = self.round_rate(row.get("approval_rate"))
-            data["decline_rate"] = self.round_rate(row.get("decline_rate"))
+            data["gmv"] = self.round_amount(row["gmv"])
+            data["approval_rate"] = self.round_rate(row["approval_rate"])
+            data["decline_rate"] = self.round_rate(row["decline_rate"])
             points.append(TransactionsTimePoint.model_validate(data))
 
         return TransactionsTimeSeries(points=points)
@@ -133,15 +131,15 @@ class StatisticsService:
         user: User,
     ) -> UserRiskProfile:
         risk_profile = await self.transaction_repo.get_risk_profile(user.id)
-        decline_rate = await self.transaction_repo.decline_rate(user.id, timedelta(days=30))
+        # decline_rate = await self.transaction_repo.decline_rate(user.id, timedelta(days=30))
         
         return UserRiskProfile(
             userId=user.id,
-            txCount_24h=risk_profile.get('tx_count_24h') or 0,
-            gmv_24h=self.round_amount(risk_profile.get('gmv_24h')),
-            distinctDevices_24h=risk_profile.get('distinct_devices_24h') or 0,
-            distinctIps_24h=risk_profile.get('distinct_ips_24h') or 0,
-            distinctCities_24h=risk_profile.get('distinct_cities_24h') or 0,
-            declineRate_30d=self.round_rate(decline_rate),
+            txCount_24h=risk_profile['tx_count_24h'],
+            gmv_24h=self.round_amount(risk_profile['gmv_24h']),
+            distinctDevices_24h=risk_profile['distinct_devices_24h'],
+            distinctIps_24h=risk_profile['distinct_ips_24h'],
+            distinctCities_24h=risk_profile['distinct_cities_24h'],
+            declineRate_30d=self.round_rate(risk_profile['decline_rate_30d']),
             lastSeenAt=risk_profile.get('last_seen_at'),
         )

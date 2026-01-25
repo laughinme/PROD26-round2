@@ -77,7 +77,7 @@ class TransactionInterface:
         stmt = (
             select(
                 func.count(Transaction.id).label('volume'),
-                func.sum(Transaction.amount).label('gmv'),
+                func.coalesce(func.sum(Transaction.amount), 0).label('gmv'),
                 func.count(Transaction.id).filter(Transaction.status == TransactionStatus.APPROVED).label('approved_count'),
                 func.count(Transaction.id).filter(Transaction.status == TransactionStatus.DECLINED).label('declined_count'),
             )
@@ -106,8 +106,8 @@ class TransactionInterface:
                 Transaction.merchant_id,
                 Transaction.merchant_category_code,
                 func.count(Transaction.id).label('tx_count'),
-                func.sum(Transaction.amount).label('gmv'),
-                (declined / total).label('decline_rate'),
+                func.coalesce(func.sum(Transaction.amount), 0).label('gmv'),
+                func.coalesce(declined / func.nullif(total, 0), 0.0).label('decline_rate'),
             )
             .where(
                 Transaction.timestamp >= from_,
@@ -116,7 +116,7 @@ class TransactionInterface:
             )
             .group_by(Transaction.merchant_id, Transaction.merchant_category_code)
             .order_by(
-                (declined / total).desc(),
+                func.coalesce(declined / func.nullif(total, 0), 0.0).desc().label('decline_rate'),
             )
             .limit(limit)
         )
@@ -148,9 +148,9 @@ class TransactionInterface:
             select(
                 bucket_start.label('bucket_start'),
                 func.count(Transaction.id).label('tx_count'),
-                func.sum(Transaction.amount).label('gmv'),
-                (cast(approved, Float) / total).label('approval_rate'),
-                (cast(declined, Float) / total).label('decline_rate'),
+                func.coalesce(func.sum(Transaction.amount), 0).label('gmv'),
+                func.coalesce(cast(approved, Float) / func.nullif(total, 0), 0.0).label('approval_rate'),
+                func.coalesce(cast(declined, Float) / func.nullif(total, 0), 0.0).label('decline_rate'),
             )
             .where(
                 Transaction.timestamp >= from_,
@@ -170,36 +170,40 @@ class TransactionInterface:
     async def get_risk_profile(self, user_id: UUID):
         city = Transaction.location['city'].astext
 
+        declined = cast(func.count(Transaction.id).filter(Transaction.status == TransactionStatus.DECLINED), Float)
+        decline_rate = func.coalesce(declined / func.nullif(cast(func.count(Transaction.id), Float), 0), 0.0)
+        period = datetime.now(UTC) - timedelta(hours=24)
+        days_30 = datetime.now(UTC) - timedelta(days=30)
+        
         stmt = (
             select(
-                func.count(Transaction.id).label('tx_count_24h'),
-                func.coalesce(func.sum(Transaction.amount), 0).label('gmv_24h'),
-                func.count(func.distinct(Transaction.device_id)).label('distinct_devices_24h'),
-                func.count(func.distinct(Transaction.ip_address)).label('distinct_ips_24h'),
-                func.count(func.distinct(city)).label('distinct_cities_24h'),
+                func.count(Transaction.id).filter(Transaction.timestamp >= period).label('tx_count_24h'),
+                func.coalesce(func.sum(Transaction.amount).filter(Transaction.timestamp >= period), 0).label('gmv_24h'),
+                func.count(func.distinct(Transaction.device_id)).filter(Transaction.timestamp >= period).label('distinct_devices_24h'),
+                func.count(func.distinct(Transaction.ip_address)).filter(Transaction.timestamp >= period).label('distinct_ips_24h'),
+                func.count(func.distinct(city)).filter(Transaction.timestamp >= period).label('distinct_cities_24h'),
+                decline_rate.filter(Transaction.timestamp >= days_30).label('decline_rate_30d'),
                 func.max(Transaction.timestamp).label('last_seen_at'),
             )
-            .where(
-                Transaction.user_id == user_id,
-                Transaction.timestamp >= datetime.now(UTC) - timedelta(hours=24),
-            )
+            .where(Transaction.user_id == user_id,)
         )
         
         result = await self.session.execute(stmt)
         return result.mappings().one()
     
-    async def decline_rate(self, user_id: UUID, period: timedelta) -> float:
-        declined = cast(func.count(Transaction.id).filter(Transaction.status == TransactionStatus.DECLINED), Float)
-        total = cast(func.count(Transaction.id), Float)
+    
+    # async def decline_rate(self, user_id: UUID, period: timedelta) -> float:
+    #     declined = cast(func.count(Transaction.id).filter(Transaction.status == TransactionStatus.DECLINED), Float)
+    #     total = cast(func.count(Transaction.id), Float)
         
-        stmt = (
-            select(func.coalesce(declined / func.nullif(total, 0), 0.0).label('decline_rate'),)
-            .where(
-                Transaction.user_id == user_id,
-                Transaction.timestamp >= datetime.now(UTC) - period,
-            )
-        )
-        result = await self.session.scalar(stmt)
-        if result is None:
-            return 0.0
-        return float(result)
+    #     stmt = (
+    #         select(func.coalesce(declined / func.nullif(total, 0), 0.0).label('decline_rate'),)
+    #         .where(
+    #             Transaction.user_id == user_id,
+    #             Transaction.timestamp >= datetime.now(UTC) - period,
+    #         )
+    #     )
+    #     result = await self.session.scalar(stmt)
+    #     if result is None:
+    #         return 0.0
+    #     return float(result)
