@@ -185,8 +185,6 @@ class TransactionService:
 
         for index, item in enumerate(payload.items):
             item_data = dict(item)
-            if user.role == UserRole.USER:
-                item_data["userId"] = user.id
             try:
                 item_payload = TransactionCreateRequest.model_validate(item_data)
                 decision = await self.create_transaction(item_payload, user)

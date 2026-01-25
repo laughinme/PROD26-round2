@@ -96,7 +96,7 @@ class CredentialsService:
         if await needs_rehash(user.password_hash):
             user.password_hash = await self._hash_password(payload.password)
 
-        user.last_seen_at = datetime.now(UTC)
+        await self.user_repo.increase_last_seen_at(user.id)
         await self.uow.commit()
 
         access = await self.token_service.issue_tokens(user)
