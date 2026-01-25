@@ -4,7 +4,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from core.security import require
-from domain.statistics import StatsOverview
+from domain.statistics import StatsOverview, GroupBy, TransactionsTimeSeries
+from domain.transactions import TransactionChannel
 from domain.users import UserRole
 from service.statistics import StatisticsService, get_statistics_service
 
@@ -30,15 +31,17 @@ async def overview(
 @router.get(
     path="/transactions/timeseries",
     description="Transactions timeseries.",
+    response_model=TransactionsTimeSeries,
 )
 async def timeseries(
+    svc: Annotated[StatisticsService, Depends(get_statistics_service)],
     from_: Annotated[datetime | None, Query(..., alias="from")] = None,
     to: Annotated[datetime | None, Query(...)] = None,
-    group_by: Annotated[str | None, Query(..., alias="groupBy")] = None,
+    group_by: Annotated[GroupBy | None, Query(..., alias="groupBy")] = None,
     timezone: Annotated[str | None, Query(...)] = None,
-    channel: Annotated[str | None, Query(...)] = None,
+    channel: Annotated[TransactionChannel | None, Query(...)] = None,
 ):
-    pass
+    return await svc.get_timeseries(from_, to, group_by, timezone, channel)
 
 
 @router.get(
