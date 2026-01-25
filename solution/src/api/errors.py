@@ -13,7 +13,6 @@ from domain.errors import (
     FieldError,
     ValidationError,
     obtain_code,
-    predicament,
 )
 
 
@@ -30,6 +29,21 @@ def setup_error_handlers(app: FastAPI):
     @app.exception_handler(AppError)
     async def app_error_handler(request: Request, exc: AppError):
         print(f"AppError: {exc}")
+        
+        if exc.status_code == 422 and isinstance(exc.details, dict) and "fieldErrors" in exc.details:
+            payload = ValidationError(
+                code=ErrorCode.VALIDATION_FAILED,
+                message=exc.message,
+                traceId=get_trace_id(request),
+                timestamp=datetime.now(UTC),
+                path=request.url.path,
+                fieldErrors=exc.details.get("fieldErrors", []),
+            )
+            return JSONResponse(
+                content=payload.model_dump(mode="json", by_alias=True, exclude_none=True),
+                status_code=422,
+            )
+            
         payload = ApiError(
             code=exc.code or obtain_code(exc.status_code),
             message=exc.message,

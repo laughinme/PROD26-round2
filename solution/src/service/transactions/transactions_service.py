@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, UTC
+from datetime import datetime, UTC
 from uuid import UUID, uuid4
 from pydantic import ValidationError as PydanticValidationError
 
@@ -22,9 +22,10 @@ from domain.transactions import (
     TransactionBatchResultItem,
     EvaluateContext
 )
+from domain.statistics import normalize_dates
 from domain.users import UserRole
-from utils.rfctime import to_tz_aware
 from dsl import evaluate_expression
+
 
 class TransactionService:
     def __init__(
@@ -131,14 +132,7 @@ class TransactionService:
         page: int,
         size: int,
     ) -> tuple[list[Transaction], int]:
-        to = to_tz_aware(to) if to is not None else datetime.now(UTC)
-        from_ = to_tz_aware(from_) if from_ is not None else to - timedelta(days=90)
-
-        if from_ and to and from_ >= to:
-            raise AppError("from must be less than to", status_code=422)
-        
-        if from_ and to and (to - from_) > timedelta(days=90):
-            raise AppError("it has to be less than 90 days between from and to", status_code=422)
+        from_, to = normalize_dates(from_, to, gap=90)
         
         if actor.role == UserRole.USER:
             user_id = actor.id
