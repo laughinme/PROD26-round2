@@ -26,8 +26,8 @@ async def list_transactions(
     is_fraud: bool | None = Query(None, alias="isFraud"),
     from_: datetime | None = Query(None, alias="from"),
     to: datetime | None = Query(None),
-    page: int = Query(..., ge=0),
-    size: int = Query(..., ge=1, le=100),
+    page: int = Query(0, ge=0),
+    size: int = Query(20, ge=1, le=100),
 ):
     transactions, total = await svc.list_transactions(
         user=user,

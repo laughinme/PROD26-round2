@@ -234,6 +234,7 @@ class TransactionService:
             except Exception:
                 has_errors = True
                 # To enable rollback, we need a commit to happen in create_transaction
+                # Rollback is needed to resurrect the transaction in case of error
                 await self.uow.session.rollback()
                 error = ApiError(
                     code=ErrorCode.INTERNAL_SERVER_ERROR,
