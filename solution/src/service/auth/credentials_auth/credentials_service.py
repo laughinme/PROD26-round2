@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from sqlalchemy.exc import IntegrityError
 
 from database.relational_db import (
@@ -62,6 +63,7 @@ class CredentialsService:
             marital_status=payload.marital_status,
             role=UserRole.USER,
             is_active=True,
+            last_seen_at=datetime.now(UTC),
         )
         
         try:
@@ -93,6 +95,9 @@ class CredentialsService:
         
         if await needs_rehash(user.password_hash):
             user.password_hash = await self._hash_password(payload.password)
-        
+
+        user.last_seen_at = datetime.now(UTC)
+        await self.uow.commit()
+
         access = await self.token_service.issue_tokens(user)
         return access, user

@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 from decimal import Decimal, ROUND_HALF_UP
 from zoneinfo import ZoneInfo
 
@@ -7,13 +8,15 @@ from domain.errors import FieldError, raise_validation_error
 from domain.statistics import (
     GroupBy,
     MerchantRiskRow,
+    RuleMatchRow,
+    RuleMatchStats,
     StatsOverview,
     TransactionsTimePoint,
     TransactionsTimeSeries,
     normalize_dates,
     UserRiskProfile,
 )
-from domain.transactions import TransactionChannel
+from domain.transactions import TransactionChannel, TransactionStatus
 
 
 class StatisticsService:
@@ -148,3 +151,65 @@ class StatisticsService:
             declineRate_30d=self.round_rate(risk_profile['decline_rate_30d']),
             lastSeenAt=last_seen_at,
         )
+
+    async def get_rule_matches(
+        self,
+        from_: datetime | None,
+        to: datetime | None,
+        top: int,
+    ) -> RuleMatchStats:
+        from_, to = normalize_dates(from_, to)
+
+        rows = await self.transaction_repo.get_rule_matches(from_, to)
+        declined = 0
+        
+        stats = {}
+        for row in rows:
+            if row["status"] == TransactionStatus.DECLINED:
+                declined += 1
+
+            rule_results = row.get("rule_results") or []
+            for result in rule_results:
+                if not result.get("matched"):
+                    continue
+
+                rule_id = str(result.get("ruleId"))
+                rule_name = result.get("ruleName")
+                if not rule_id or not rule_name:
+                    continue
+
+                data = stats.setdefault(
+                    rule_id,
+                    {
+                        "rule_name": rule_name,
+                        "matches": 0,
+                        "unique_users": set[UUID](),
+                        "unique_merchants": set[str](),
+                        "declined_matches": 0,
+                    },
+                )
+                data["matches"] += 1
+                data["unique_users"].add(row["user_id"])
+                if row["merchant_id"] is not None:
+                    data["unique_merchants"].add(row["merchant_id"])
+                if row["status"] == TransactionStatus.DECLINED:
+                    data["declined_matches"] += 1
+
+        items: list[RuleMatchRow] = list()
+        for rule_id, data in stats.items():
+            if declined == 0: share = 0.0
+            else:
+                share = data["declined_matches"] / declined
+
+            items.append(
+                RuleMatchRow(
+                    ruleId=UUID(rule_id),
+                    ruleName=data["rule_name"],
+                    matches=data["matches"],
+                    uniqueUsers=len(data["unique_users"]),
+                    uniqueMerchants=len(data["unique_merchants"]),
+                    shareOfDeclines=self.round_rate(share),
+                )
+            )
+
+        return RuleMatchStats(items=sorted(items, key=lambda item: item.matches, reverse=True)[:top])

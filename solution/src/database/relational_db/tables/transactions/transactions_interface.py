@@ -213,3 +213,25 @@ class TransactionInterface:
     #     if result is None:
     #         return 0.0
     #     return float(result)
+    
+    async def get_rule_matches(
+        self,
+        from_: datetime,
+        to: datetime,
+        top: int | None = None,
+    ) -> list[dict]:
+        stmt = (
+            select(
+                Transaction.status,
+                Transaction.user_id,
+                Transaction.merchant_id,
+                Transaction.rule_results,
+            )
+            .where(
+                Transaction.timestamp >= from_,
+                Transaction.timestamp < to,
+                Transaction.rule_results != [],
+            )
+        )
+        result = await self.session.execute(stmt)
+        return result.mappings().all()

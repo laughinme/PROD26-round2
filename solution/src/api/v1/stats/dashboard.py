@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from core.security import require
-from domain.statistics import StatsOverview, GroupBy, TransactionsTimeSeries
+from domain.statistics import StatsOverview, GroupBy, TransactionsTimeSeries, RuleMatchStats
 from domain.transactions import TransactionChannel
 from domain.users import UserRole
 from service.statistics import StatisticsService, get_statistics_service
@@ -46,11 +46,13 @@ async def timeseries(
 
 @router.get(
     path="/rules/matches",
+    response_model=RuleMatchStats,
     description="Rules match stats.",
 )
 async def rule_matches(
+    svc: Annotated[StatisticsService, Depends(get_statistics_service)],
     from_: Annotated[datetime | None, Query(..., alias="from")] = None,
     to: Annotated[datetime | None, Query(...)] = None,
-    top: Annotated[int | None, Query(...)] = None,
+    top: int = Query(20, ge=1, le=100),
 ):
-    pass
+    return await svc.get_rule_matches(from_, to, top)
