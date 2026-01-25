@@ -43,13 +43,13 @@ class TransactionService:
     async def create_transaction(
         self,
         payload: TransactionCreateRequest,
-        actor: User,
+        user: User,
     ) -> TransactionDecision:
-        target_user = actor
-        if actor.role == UserRole.USER:
-            if payload.user_id != actor.id:
+        target_user = user
+        if user.role == UserRole.USER:
+            if payload.user_id != user.id:
                 raise AppError("You can only create transactions for yourself", status_code=403)
-            target_user = actor
+            target_user = user
         else:
             target_user = await self.user_repo.get_by_id(payload.user_id)
             if target_user is None:
@@ -123,7 +123,7 @@ class TransactionService:
     async def list_transactions(
         self,
         *,
-        actor: User,
+        user: User,
         user_id: UUID | None,
         status: TransactionStatus | None,
         is_fraud: bool | None,
@@ -134,8 +134,8 @@ class TransactionService:
     ) -> tuple[list[Transaction], int]:
         from_, to = normalize_dates(from_, to, gap=90)
         
-        if actor.role == UserRole.USER:
-            user_id = actor.id
+        if user.role == UserRole.USER or user_id is None:
+            user_id = user.id
 
 
         transactions, total = await self.transaction_repo.list_transactions(

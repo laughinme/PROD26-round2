@@ -30,7 +30,7 @@ async def list_transactions(
     size: Annotated[int, Query(..., ge=1, le=100)] = 20,
 ):
     transactions, total = await svc.list_transactions(
-        actor=user,
+        user=user,
         user_id=user_id,
         status=status,
         is_fraud=is_fraud,
