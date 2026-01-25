@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 from zoneinfo import ZoneInfo
 
-from database.relational_db import TransactionInterface, UoW
+from database.relational_db import TransactionInterface, UoW, User
 from domain.errors import FieldError, raise_validation_error
 from domain.statistics import (
     GroupBy,
@@ -11,6 +11,7 @@ from domain.statistics import (
     TransactionsTimePoint,
     TransactionsTimeSeries,
     normalize_dates,
+    UserRiskProfile,
 )
 from domain.transactions import TransactionChannel
 
@@ -25,14 +26,16 @@ class StatisticsService:
         self.transaction_repo = transaction_repo
     
     @staticmethod
-    def round_amount(value: Decimal | int | float | None) -> int | float:
-        if value is None:
-            return 0
+    def round_amount(value: Decimal | float) -> int | float:
         normalized = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         if normalized == normalized.to_integral_value():
             return int(normalized)
         return float(normalized)
     
+    @staticmethod
+    def round_rate(value: int | float) -> float:
+        normalized = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        return float(normalized)
 
     async def get_overview(self, from_: datetime | None, to: datetime | None) -> StatsOverview:
         from_, to = normalize_dates(from_, to)
@@ -52,15 +55,15 @@ class StatisticsService:
             to=to,
             volume=volume,
             gmv=self.round_amount(gmv),
-            approvalRate=approval_rate,
-            declineRate=decline_rate,
+            approvalRate=self.round_rate(approval_rate),
+            declineRate=self.round_rate(decline_rate),
             topRiskMerchants=[
                 MerchantRiskRow(
                     merchantId=row["merchant_id"],
                     merchantCategoryCode=row.get("merchant_category_code"),
-                    txCount=row.get("tx_count") or 0,
-                    gmv=self.round_amount(row.get("gmv")),
-                    declineRate=float(row.get("decline_rate") or 0),
+                    txCount=row["tx_count"],
+                    gmv=self.round_amount(row["gmv"]),
+                    declineRate=self.round_rate(row["decline_rate"]),
                 )
                 for row in top_risk_merchants
             ],
@@ -81,9 +84,9 @@ class StatisticsService:
             MerchantRiskRow(
                 merchantId=row["merchant_id"],
                 merchantCategoryCode=row.get("merchant_category_code"),
-                txCount=row.get("tx_count") or 0,
-                gmv=self.round_amount(row.get("gmv")),
-                declineRate=float(row.get("decline_rate") or 0),
+                txCount=row["tx_count"],
+                gmv=self.round_amount(row["gmv"]),
+                declineRate=self.round_rate(row["decline_rate"]),
             )
             for row in top_risk_merchants
         ]
@@ -105,11 +108,38 @@ class StatisticsService:
 
         if group == GroupBy.HOUR:
             from_, to = normalize_dates(from_, to, gap=7, days_maximum=7)
+        elif group == GroupBy.WEEK:
+            from_, to = normalize_dates(from_, to, gap=7, days_maximum=365)
         else:
             from_, to = normalize_dates(from_, to, gap=7, days_maximum=90)
 
         rows = await self.transaction_repo.get_timeseries(from_,to, group.value, tz, channel)
 
-        points = [TransactionsTimePoint.model_validate(row) for row in rows]
+        points = []
+        for row in rows:
+            data = dict(row)
+            data["gmv"] = self.round_amount(row["gmv"])
+            data["approval_rate"] = self.round_rate(row["approval_rate"])
+            data["decline_rate"] = self.round_rate(row["decline_rate"])
+            points.append(TransactionsTimePoint.model_validate(data))
 
         return TransactionsTimeSeries(points=points)
+
+
+    async def get_user_risk_profile(
+        self,
+        user: User,
+    ) -> UserRiskProfile:
+        risk_profile = await self.transaction_repo.get_risk_profile(user.id)
+        # decline_rate = await self.transaction_repo.decline_rate(user.id, timedelta(days=30))
+        
+        return UserRiskProfile(
+            userId=user.id,
+            txCount_24h=risk_profile['tx_count_24h'],
+            gmv_24h=self.round_amount(risk_profile['gmv_24h']),
+            distinctDevices_24h=risk_profile['distinct_devices_24h'],
+            distinctIps_24h=risk_profile['distinct_ips_24h'],
+            distinctCities_24h=risk_profile['distinct_cities_24h'],
+            declineRate_30d=self.round_rate(risk_profile['decline_rate_30d']),
+            lastSeenAt=risk_profile.get('last_seen_at'),
+        )

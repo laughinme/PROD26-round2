@@ -8,8 +8,9 @@ from core.security import auth_user, require
 from database.relational_db import User
 from domain.errors import AppError
 from domain.users import UserRole
-from domain.statistics import MerchantRiskStats
+from domain.statistics import MerchantRiskStats, UserRiskProfile
 from service.statistics import StatisticsService, get_statistics_service
+from service.users import UserService, get_user_service
 
 
 router = APIRouter()
@@ -35,12 +36,19 @@ async def merchants_risk(
 @router.get(
     path="/users/{id}/risk-profile",
     description="User risk profile.",
+    response_model=UserRiskProfile,
 )
 async def users_risk_profile(
     id: Annotated[UUID, Path(...)],
     user: Annotated[User, Depends(auth_user)],
+    svc: Annotated[StatisticsService, Depends(get_statistics_service)],
+    user_svc: Annotated[UserService, Depends(get_user_service)],
 ):
-    if user.role == UserRole.USER and user.id != id:
-        raise AppError("You can only view your own profile", status_code=403)
+    if user.role != UserRole.ADMIN and user.id != id:
+        raise AppError("You don't have permission to do this", status_code=403)
     
-    pass
+    target = await user_svc.get_user(id)
+    if target is None:
+        raise AppError("User not found", status_code=404)
+    
+    return await svc.get_user_risk_profile(target)
