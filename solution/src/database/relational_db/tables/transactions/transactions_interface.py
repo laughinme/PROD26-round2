@@ -219,7 +219,7 @@ class TransactionInterface:
         from_: datetime,
         to: datetime,
         top: int | None = None,
-    ) -> list[dict]:
+    ) :
         stmt = (
             select(
                 Transaction.status,

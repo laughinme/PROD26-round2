@@ -181,7 +181,7 @@ class TransactionService:
         url_path: str,
     ) -> tuple[bool, TransactionBatchResult]:
         items: list[TransactionBatchResultItem] = []
-        has_errors = False
+        are_there_errors = False
 
         for index, item in enumerate(payload.items):
             item_data = dict(item)
@@ -199,7 +199,7 @@ class TransactionService:
                     )
                 )
             except AppError as exc:
-                has_errors = True
+                are_there_errors = True
                 code = exc.code or obtain_code(exc.status_code)
                 error = ApiError(
                     code=code,
@@ -213,7 +213,7 @@ class TransactionService:
                 items.append(TransactionBatchResultItem(index=index, error=error, decision=None))
                 
             except PydanticValidationError as exc:
-                has_errors = True
+                are_there_errors = True
                 field_errors: list[FieldError] = []
                 for error in exc.errors():
                     loc = error.get("loc", ())
@@ -239,7 +239,7 @@ class TransactionService:
                 items.append(TransactionBatchResultItem(index=index, error=error, decision=None))
                 
             except Exception:
-                has_errors = True
+                are_there_errors = True
                 # To enable rollback, we need a commit to happen in create_transaction
                 # Rollback is needed to resurrect the transaction in case of error
                 await self.uow.session.rollback()
@@ -254,4 +254,4 @@ class TransactionService:
 
         result = TransactionBatchResult(items=items)
         
-        return has_errors, result
+        return are_there_errors, result
