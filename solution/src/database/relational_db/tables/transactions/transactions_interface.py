@@ -189,7 +189,7 @@ class TransactionInterface:
                 func.count(func.distinct(Transaction.ip_address)).filter(Transaction.timestamp >= period).label('distinct_ips_24h'),
                 func.count(func.distinct(city)).filter(Transaction.timestamp >= period).label('distinct_cities_24h'),
                 decline_rate.label('decline_rate_30d'),
-                func.max(Transaction.created_at).label('last_seen_at'),
+                func.max(Transaction.timestamp).label('last_seen_at'),
             )
             .where(Transaction.user_id == user_id,)
         )
