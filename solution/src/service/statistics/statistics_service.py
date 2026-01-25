@@ -134,7 +134,9 @@ class StatisticsService:
         user: User,
     ) -> UserRiskProfile:
         risk_profile = await self.transaction_repo.get_risk_profile(user.id)
-        # decline_rate = await self.transaction_repo.decline_rate(user.id, timedelta(days=30))
+        last_seen_at = risk_profile.get('last_seen_at')
+        if user.last_seen_at is not None and (last_seen_at is None or user.last_seen_at > last_seen_at):
+            last_seen_at = user.last_seen_at
         
         return UserRiskProfile(
             userId=user.id,
@@ -144,5 +146,5 @@ class StatisticsService:
             distinctIps_24h=risk_profile['distinct_ips_24h'],
             distinctCities_24h=risk_profile['distinct_cities_24h'],
             declineRate_30d=self.round_rate(risk_profile['decline_rate_30d']),
-            lastSeenAt=risk_profile.get('last_seen_at'),
+            lastSeenAt=last_seen_at,
         )

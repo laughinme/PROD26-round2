@@ -42,6 +42,11 @@ class User(TimestampMixin, Base):
         server_default="true",
     )
 
+    last_seen_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
     # Service
     # auth_version: Mapped[int] = mapped_column(
     #     Integer, nullable=False, default=1, server_default="1"

@@ -111,6 +111,13 @@ class TransactionService:
             metadata_=payload.metadata,
         )
 
+        now = datetime.now(UTC)
+        possible = payload.timestamp
+        if user.id == target_user.id and now > possible:
+            possible = now
+        if target_user.last_seen_at is None or possible > target_user.last_seen_at:
+            target_user.last_seen_at = possible
+
         await self.transaction_repo.add(transaction)
         await self.uow.commit()
         await self.uow.session.refresh(transaction)
