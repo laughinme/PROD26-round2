@@ -134,7 +134,7 @@ class TransactionService:
     ) -> tuple[list[Transaction], int]:
         from_, to = normalize_dates(from_, to, gap=90)
         
-        if user.role == UserRole.USER or user_id is None:
+        if user.role == UserRole.USER:
             user_id = user.id
 
 
