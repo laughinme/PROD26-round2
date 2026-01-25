@@ -19,15 +19,15 @@ router = APIRouter()
     description="List transactions.",
 )
 async def list_transactions(
-    user: Annotated[User, Depends(auth_user)],
-    svc: Annotated[TransactionService, Depends(get_transaction_service)],
-    user_id: Annotated[UUID | None, Query(..., alias="userId")] = None,
-    status: Annotated[TransactionStatus | None, Query(...)] = None,
-    is_fraud: Annotated[bool | None, Query(..., alias="isFraud")] = None,
-    from_: Annotated[datetime | None, Query(..., alias="from")] = None,
-    to: Annotated[datetime | None, Query(...)] = None,
-    page: Annotated[int, Query(..., ge=0)] = 0,
-    size: Annotated[int, Query(..., ge=1, le=100)] = 20,
+    user: User = Depends(auth_user),
+    svc: TransactionService = Depends(get_transaction_service),
+    user_id: UUID | None = Query(None, alias="userId"),
+    status: TransactionStatus | None = Query(None),
+    is_fraud: bool | None = Query(None, alias="isFraud"),
+    from_: datetime | None = Query(None, alias="from"),
+    to: datetime | None = Query(None),
+    page: int = Query(..., ge=0),
+    size: int = Query(..., ge=1, le=100),
 ):
     transactions, total = await svc.list_transactions(
         user=user,
