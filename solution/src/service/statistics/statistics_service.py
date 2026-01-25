@@ -25,7 +25,7 @@ class StatisticsService:
         self.transaction_repo = transaction_repo
     
     @staticmethod
-    def serialize_amount(value: Decimal | int | float | None) -> int | float:
+    def round_amount(value: Decimal | int | float | None) -> int | float:
         if value is None:
             return 0
         normalized = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -51,7 +51,7 @@ class StatisticsService:
             from_=from_,
             to=to,
             volume=volume,
-            gmv=self.serialize_amount(gmv),
+            gmv=self.round_amount(gmv),
             approvalRate=approval_rate,
             declineRate=decline_rate,
             topRiskMerchants=[
@@ -59,7 +59,7 @@ class StatisticsService:
                     merchantId=row["merchant_id"],
                     merchantCategoryCode=row.get("merchant_category_code"),
                     txCount=row.get("tx_count") or 0,
-                    gmv=self.serialize_amount(row.get("gmv")),
+                    gmv=self.round_amount(row.get("gmv")),
                     declineRate=float(row.get("decline_rate") or 0),
                 )
                 for row in top_risk_merchants
@@ -82,7 +82,7 @@ class StatisticsService:
                 merchantId=row["merchant_id"],
                 merchantCategoryCode=row.get("merchant_category_code"),
                 txCount=row.get("tx_count") or 0,
-                gmv=self.serialize_amount(row.get("gmv")),
+                gmv=self.round_amount(row.get("gmv")),
                 declineRate=float(row.get("decline_rate") or 0),
             )
             for row in top_risk_merchants
@@ -110,15 +110,6 @@ class StatisticsService:
 
         rows = await self.transaction_repo.get_timeseries(from_,to, group.value, tz, channel)
 
-        points = [
-            TransactionsTimePoint(
-                bucketStart=row["bucket_start"],
-                txCount=row.get("tx_count") or 0,
-                gmv=self.serialize_amount(row.get("gmv")),
-                approvalRate=float(row.get("approval_rate") or 0),
-                declineRate=float(row.get("decline_rate") or 0),
-            )
-            for row in rows
-        ]
+        points = [TransactionsTimePoint.model_validate(row) for row in rows]
 
         return TransactionsTimeSeries(points=points)
