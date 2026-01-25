@@ -1,10 +1,10 @@
 from uuid import UUID
 from datetime import datetime
-from sqlalchemy import select, func
+from sqlalchemy import select, func, cast, Float
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from domain.transactions import TransactionStatus, TransactionChannel
 from .transactions_table import Transaction
-from domain.transactions import TransactionStatus
 
 
 class TransactionInterface:
@@ -98,7 +98,8 @@ class TransactionInterface:
         limit: int,
         merchant_category_code: str | None = None,
     ):
-        decline_rate = func.count(Transaction.id).filter(Transaction.status == TransactionStatus.DECLINED) / func.count(Transaction.id)
+        declined = cast(func.count(Transaction.id).filter(Transaction.status == TransactionStatus.DECLINED), Float)
+        total = cast(func.count(Transaction.id), Float)
         
         stmt = (
             select(
@@ -106,7 +107,7 @@ class TransactionInterface:
                 Transaction.merchant_category_code,
                 func.count(Transaction.id).label('tx_count'),
                 func.sum(Transaction.amount).label('gmv'),
-                decline_rate.label('decline_rate'),
+                (declined / total).label('decline_rate'),
             )
             .where(
                 Transaction.timestamp >= from_,
@@ -115,7 +116,7 @@ class TransactionInterface:
             )
             .group_by(Transaction.merchant_id, Transaction.merchant_category_code)
             .order_by(
-                decline_rate.desc(),
+                (declined / total).desc(),
             )
             .limit(limit)
         )
@@ -127,3 +128,40 @@ class TransactionInterface:
         merchants = result.mappings().all()
         
         return merchants
+
+    async def get_timeseries(
+        self,
+        from_: datetime,
+        to: datetime,
+        group_by: str,
+        timezone: str,
+        channel: TransactionChannel | None,
+    ) -> list[dict]:
+        group = func.date_trunc(group_by, func.timezone(timezone, Transaction.timestamp))
+        bucket_start = func.timezone(timezone, group)
+
+        approved = func.count(Transaction.id).filter(Transaction.status == TransactionStatus.APPROVED)
+        declined = func.count(Transaction.id).filter(Transaction.status == TransactionStatus.DECLINED)
+        total = cast(func.count(Transaction.id), Float)
+
+        stmt = (
+            select(
+                bucket_start.label("bucket_start"),
+                func.count(Transaction.id).label("tx_count"),
+                func.sum(Transaction.amount).label("gmv"),
+                (cast(approved, Float) / total).label("approval_rate"),
+                (cast(declined, Float) / total).label("decline_rate"),
+            )
+            .where(
+                Transaction.timestamp >= from_,
+                Transaction.timestamp < to,
+            )
+            .group_by(group)
+            .order_by(group)
+        )
+
+        if channel is not None:
+            stmt = stmt.where(Transaction.channel == channel)
+
+        result = await self.session.execute(stmt)
+        return result.mappings().all()
