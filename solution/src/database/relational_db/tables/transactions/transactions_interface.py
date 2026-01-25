@@ -1,5 +1,5 @@
 from uuid import UUID
-from datetime import datetime
+from datetime import datetime, timedelta, UTC
 from sqlalchemy import select, func, cast, Float
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -146,11 +146,11 @@ class TransactionInterface:
 
         stmt = (
             select(
-                bucket_start.label("bucket_start"),
-                func.count(Transaction.id).label("tx_count"),
-                func.sum(Transaction.amount).label("gmv"),
-                (cast(approved, Float) / total).label("approval_rate"),
-                (cast(declined, Float) / total).label("decline_rate"),
+                bucket_start.label('bucket_start'),
+                func.count(Transaction.id).label('tx_count'),
+                func.sum(Transaction.amount).label('gmv'),
+                (cast(approved, Float) / total).label('approval_rate'),
+                (cast(declined, Float) / total).label('decline_rate'),
             )
             .where(
                 Transaction.timestamp >= from_,
@@ -165,3 +165,41 @@ class TransactionInterface:
 
         result = await self.session.execute(stmt)
         return result.mappings().all()
+    
+    
+    async def get_risk_profile(self, user_id: UUID):
+        city = Transaction.location['city'].astext
+
+        stmt = (
+            select(
+                func.count(Transaction.id).label('tx_count_24h'),
+                func.coalesce(func.sum(Transaction.amount), 0).label('gmv_24h'),
+                func.count(func.distinct(Transaction.device_id)).label('distinct_devices_24h'),
+                func.count(func.distinct(Transaction.ip_address)).label('distinct_ips_24h'),
+                func.count(func.distinct(city)).label('distinct_cities_24h'),
+                func.max(Transaction.timestamp).label('last_seen_at'),
+            )
+            .where(
+                Transaction.user_id == user_id,
+                Transaction.timestamp >= datetime.now(UTC) - timedelta(hours=24),
+            )
+        )
+        
+        result = await self.session.execute(stmt)
+        return result.mappings().one()
+    
+    async def decline_rate(self, user_id: UUID, period: timedelta) -> float:
+        declined = cast(func.count(Transaction.id).filter(Transaction.status == TransactionStatus.DECLINED), Float)
+        total = cast(func.count(Transaction.id), Float)
+        
+        stmt = (
+            select(func.coalesce(declined / func.nullif(total, 0), 0.0).label('decline_rate'),)
+            .where(
+                Transaction.user_id == user_id,
+                Transaction.timestamp >= datetime.now(UTC) - period,
+            )
+        )
+        result = await self.session.scalar(stmt)
+        if result is None:
+            return 0.0
+        return float(result)
