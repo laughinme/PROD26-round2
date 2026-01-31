@@ -89,7 +89,8 @@ export:
         -H "Authorization: Bearer $EXPORT_API_KEY" \
         -F "repo_name=$CI_PROJECT_NAME" \
         -F "ci_job_id=$CI_JOB_ID" \
-        -F "$TRACK" \
+        -F "$PHASE" \
         -F "$LANG" \
+        -F "$TRACK" \
         -F "junit_xml=@reports/junit.xml" \
         >/dev/null 2>&1 || true
