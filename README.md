@@ -27,7 +27,8 @@ docker build -t prod26-api ./solution
 IMAGE_NAME=prod26-api docker compose up antifraud-service
 ```
 
-Приложение слушает порт `8080`. [Конфигурация локального стенда](docker-compose.yaml)
+Проверка после запуска: [состояние API](http://localhost:8080/api/v1/ping) и [схема OpenAPI](http://localhost:8080/openapi.json).
+[Конфигурация локального стенда](docker-compose.yaml)
 содержит параметры тестового окружения. Для полного прогона конкурсного чекера нужны доступ к
 реестру организаторов и его тег.
 
